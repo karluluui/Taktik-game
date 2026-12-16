@@ -117,70 +117,93 @@ def hoard():
 
 def dragon():
     o = Obj()
-    # neck (behind)
-    neck = mpoly([(74, 30), (90, 24), (98, 40), (98, 104), (82, 100), (74, 86), (76, 70), (84, 58)])
     ed, hl = scale_tex(5, 4)
-    o.tone(neck, 'red', t_pillow(neck, 10) * .62 - .2 * ed + .08 * hl)
-    # horns (behind head)
-    for p, w0 in ((((66, 28), (72, 14), (80, 9), (88, 10)), 9), (((78, 32), (86, 24), (90, 18), (86, 12)), 6)):
+    ed2, hl2 = scale_tex(3, 3)
+    # far horn (behind skull)
+    def horn(p, w0, k):
         pts = cubic(*p, 30)
-        h = Obj(); h.stroke(pts, w0, .8, R['bone'][3]); hm = h.mask()
-        o.tone(hm, 'horn', t_pillow(hm, 3) * .95)
-        for i in range(3, 27, 4):
-            x, y = pts[i]; o.fill(mcircle(x, y, (w0 * (1 - i / 30)) / 2 + .2) & hm & ~mcircle(x - 1, y - 1, (w0 * (1 - i / 30)) / 2), R['horn'][1])
-    # jaw (lower) + mouth
-    mouth = mpoly([(15, 60), (70, 62), (82, 72), (19, 74)], smooth=False)
-    o.fill(mouth, '#2a0810')
-    o.fill(mouth & (XX > 40), '#5a1414'); o.fill(mouth & (XX > 60), '#b03a1c')
-    jaw = mpoly([(20, 72), (32, 72), (46, 72), (60, 73), (72, 73), (84, 70), (88, 78), (74, 87), (58, 85), (44, 82), (32, 80), (22, 77)])
-    o.tone(jaw, 'red', t_pillow(jaw, 4) * .7 - .2 * ed)
-    o.fill(mline([(24, 79), (40, 81), (60, 83)]) & jaw, R['red'][1])
-    for x, l in ((25, 6), (36, 5), (48, 6), (60, 4)):
-        o.tone(mpoly([(x, 73), (x + 4, 73), (x + 2, 73 - l)], smooth=False), 'bone', .8)
-    # head
-    head = mpoly([(86, 28), (74, 23), (64, 24), (54, 29), (42, 36), (30, 43), (20, 48), (13, 52), (10, 57), (13, 61), (22, 62), (34, 61), (46, 60), (58, 61), (68, 64), (78, 66), (88, 60), (93, 46)])
-    ed2, hl2 = scale_tex(4, 3)
-    o.tone(head, 'red', t_pillow(head, 9) * .72 - .2 * ed2 + .07 * hl2)
-    for x, l in ((19, 6), (29, 9), (41, 6), (53, 7), (63, 4)):
-        tm = mpoly([(x, 60), (x + 4.5, 60), (x + 2, 60 + l)], smooth=False)
-        o.tone(tm, 'bone', t_cylv(x + 2, 3) + .12)
-    # cheek plates + nose ridge
-    for pts in ([(66, 50), (72, 56), (74, 63)], [(44, 50), (54, 54), (64, 58)], [(28, 52), (38, 55), (48, 57)]):
-        o.fill(mline(pts) & head, R['red'][0])
-        o.fill(mline([(x, y - 1) for x, y in pts]) & head, R['red'][3])
-    o.fill(mline([(14, 53), (26, 46), (40, 38), (52, 32)]) & head, R['red'][4])
-    for i, (x, y) in enumerate([(22, 47), (29, 43), (36, 39), (43, 35)]):
-        o.tone(mpoly([(x - 2, y + 1), (x + 2, y), (x - 1, y - 3 - i % 2)], smooth=False), 'horn', .7)
-    o.fill(mline([(13, 61), (68, 63)]) & ~o.mask(), R['red'][0])
-    # brow ridge + spikes
-    brow = mpoly([(46, 36), (54, 30), (66, 27), (78, 29), (75, 37), (63, 39), (52, 41)])
-    o.tone(brow, 'red', t_pillow(brow, 3) * .5 - .1 * ed2)
-    for p in (((56, 31), (57, 24), (61, 19), (63, 15)), ((49, 35), (47, 29), (48, 25), (46, 21)), ((15, 52), (13, 47), (15, 43), (14, 39))):
-        sp = Obj(); sp.stroke(cubic(*p, 16), 3.5, .5, R['bone'][3]); m = sp.mask()
-        o.tone(m, 'horn', t_pillow(m, 1.5) * .95)
-    for p in (((84, 62), (90, 64), (94, 68), (97, 72)), ((80, 74), (86, 80), (89, 86), (91, 91))):
-        sp = Obj(); sp.stroke(cubic(*p, 16), 4.5, .8, R['red'][2]); m = sp.mask()
-        o.tone(m, 'red', t_pillow(m, 2) * .55)
-    # nostril
-    o.fill(mpoly([(15, 55), (20, 53), (21, 55), (17, 56)], smooth=False), '#1a0408')
-    # molten veins
-    for pts in ([(78, 44), (82, 50), (80, 56), (85, 62)], [(86, 40), (90, 48), (88, 58)], [(40, 76), (50, 78), (56, 77), (66, 80)], [(30, 50), (36, 48), (42, 49)], [(84, 74), (88, 84), (86, 92)]):
+        h = Obj(); h.stroke(pts, w0, .8, '#ffffff'); hm = h.mask()
+        o.tone(hm, 'horn', t_pillow(hm, 3) * k)
+        for i in range(4, 26, 4):
+            x, y = pts[i]; rr = (w0 * (1 - i / 30)) / 2
+            o.fill(mcircle(x + .8, y + .5, rr + .3) & hm & ~mcircle(x - .5, y - .8, rr), R['horn'][1])
+    horn(((54, 26), (52, 15), (58, 8), (68, 4)), 6, .7)
+    # neck with back frill
+    back = [(78, 32), (84, 40), (88, 52), (90, 66), (91, 82), (92, 98)]
+    for i in range(len(back) - 1):
+        (x0, y0), (x1, y1) = back[i], back[i + 1]
+        tip = (x1 + 9, y0 - 3)
+        fin = mpoly([(x0 - 2, y0), tip, (x1 - 2, y1)], smooth=False)
+        o.tone(fin, 'red', t_pillow(fin, 2) * .55)
+        o.fill(mline([((x0 + x1) / 2 - 2, (y0 + y1) / 2), tip]) & fin, R['horn'][2])
+    neck = mpoly([(64, 30), (78, 30), (86, 40), (90, 56), (92, 76), (94, 104), (74, 104), (70, 88), (64, 74), (58, 64)])
+    o.tone(neck, 'red', t_pillow(neck, 9) * .66 - .22 * ed + .08 * hl)
+    belly = mpoly([(57, 64), (64, 64), (70, 76), (76, 92), (80, 104), (68, 104), (64, 88), (60, 76)])
+    o.tone(belly, 'paper', t_pillow(belly, 3) * .7)
+    for y in range(66, 104, 4):
+        pl = mline([(56, y), (82, y + 3)]) & belly
+        o.fill(pl, R['paper'][0]); o.fill(np.roll(pl, 1, 0) & belly, R['paper'][3])
+    # lower jaw (open, angled down)
+    jaw = mpoly([(53, 61), (46, 67), (36, 73), (27, 77), (20, 79), (18, 83), (24, 86), (34, 84), (44, 79), (54, 73), (62, 67), (64, 62)])
+    o.tone(jaw, 'red', t_pillow(jaw, 4) * .7 - .18 * ed2)
+    o.fill(mline([(24, 84), (36, 81), (50, 75), (60, 68)]) & jaw, R['paper'][1])
+    o.fill(mline([(24, 85), (36, 82), (50, 76)]) & jaw, R['paper'][2])
+    # mouth interior + tongue + fire glow
+    mouth = mpoly([(15, 57), (34, 61), (53, 62), (46, 67), (30, 75), (20, 78)], smooth=False)
+    o.fill(mouth, '#24060c')
+    o.fill(mouth & (np.hypot(XX - 46, YY - 64) < 8), '#6a1810')
+    o.fill(mouth & (np.hypot(XX - 49, YY - 63) < 4), '#c8481c')
+    o.stroke(cubic((47, 66), (40, 69), (33, 70), (27, 74), 14), 4, 2, R['red'][2])
+    o.fill(mline([(44, 66), (36, 69), (29, 72)]) & mouth, R['red'][3])
+    # lower teeth (point up/right)
+    for t_, l in ((.08, 7), (.28, 4), (.45, 5), (.62, 4), (.8, 3)):
+        bx, by = 21 + (52 - 21) * t_, 78 + (63 - 78) * t_
+        tm = mpoly([(bx - 1.8, by + 1), (bx + 1.8, by - .6), (bx + .8, by - l)], smooth=False)
+        o.tone(tm, 'bone', t_cylv(bx, 2) + .1, tex=.03)
+    # upper head
+    head = mpoly([(64, 22), (56, 24), (48, 29), (40, 35), (30, 39), (20, 42), (13, 45), (9, 49), (10, 54), (15, 57), (24, 59), (34, 61), (44, 62), (53, 61), (60, 63), (68, 60), (74, 50), (74, 38), (70, 28)])
+    o.tone(head, 'red', t_pillow(head, 8) * .74 - .2 * ed2 + .07 * hl2)
+    # planes: snout ridge, cheek crease, lip
+    o.fill(mline([(12, 47), (22, 42), (32, 38), (42, 33), (50, 28)]) & head, R['red'][4])
+    for pts in ([(30, 50), (40, 52), (52, 54), (62, 52)], [(56, 44), (62, 48), (66, 56)], [(18, 53), (26, 55)]):
+        o.fill(mline(pts) & head, R['red'][0]); o.fill(mline([(x, y + 1) for x, y in pts]) & head, R['red'][3])
+    # upper teeth (point down)
+    for x, l in ((17, 4), (22, 8), (28, 4), (34, 5), (40, 7), (46, 4)):
+        top = 57.5 + (x - 15) * (61.5 - 57.5) / 38
+        tm = mpoly([(x - 1.8, top - .5), (x + 1.8, top), (x + .3, top + l)], smooth=False)
+        o.tone(tm, 'bone', t_cylv(x, 2) + .12, tex=.03)
+    # nostril + nose horn
+    o.fill(mpoly([(11, 50), (15, 48), (16, 50), (13, 51)], smooth=False), '#1a0408')
+    for p, w in ((((17, 45), (16, 40), (18, 36), (22, 33)), 4.2), (((27, 41), (27, 37), (29, 35), (31, 33)), 2.6), (((36, 37), (36, 33), (38, 31), (40, 29)), 2.4)):
+        sp = Obj(); sp.stroke(cubic(*p, 16), w, .4, '#ffffff'); m = sp.mask()
+        o.tone(m, 'horn', t_pillow(m, 1.5) + .05)
+    # brow ridge (angry, overhanging)
+    brow = mpoly([(38, 36), (46, 30), (56, 27), (66, 28), (68, 33), (58, 36), (48, 39), (41, 40)])
+    o.tone(brow, 'red', t_pillow(brow, 3) * .55 - .1 * ed2)
+    o.fill(mline([(41, 40), (49, 39), (58, 37)]), R['red'][0])
+    for x, y in ((50, 34), (57, 32), (63, 31)):
+        o.fill(mline([(x, y), (x + 3, y - 1)]), R['red'][1])
+    # eye glow + eye
+    gl = (np.hypot(XX + .5 - 52, YY + .5 - 43) < 8) & head & ~brow
+    a = o.a[..., :3].astype(float); a[gl] = a[gl] * .62 + C('#ff9a3c')[:3] * .38; o.a[..., :3] = a.astype(np.uint8)
+    cx, cy = 52, 43
+    uu = (XX + .5 - cx) / 7
+    eye = (np.abs(YY + .5 - cy + .35 * (XX + .5 - cx)) <= 2.9 * (1 - uu * uu)) & (np.abs(uu) < 1)
+    o.tone(eye, 'flame', .3 + t_radial(cx + 1, cy, 6) * 1.1, tex=0)
+    vv = (YY + .5 - cy) / 3
+    o.fill(eye & (np.abs(XX + .5 - cx - 1) <= .7 * (1 - vv * vv) + .3), '#100306')
+    o.fill(eye & ~np.roll(eye, 1, 0), R['red'][0])
+    o.px(49, 43, '#ffffff')
+    # near horn + cheek / chin spikes
+    horn(((62, 24), (66, 12), (76, 6), (87, 5)), 8, .95)
+    for p, w in ((((70, 54), (74, 54), (77, 55), (80, 57)), 4.5), (((66, 62), (69, 65), (71, 68), (73, 71)), 4), (((22, 85), (20, 88), (19, 90), (17, 92)), 3), (((70, 42), (74, 40), (77, 40), (80, 41)), 3.5)):
+        sp = Obj(); sp.stroke(cubic(*p, 16), w, .6, '#ffffff'); m = sp.mask()
+        o.tone(m, 'horn', t_pillow(m, 1.5) * .75)
+    # molten veins on neck
+    for pts in ([(78, 46), (82, 54), (80, 62), (85, 70)], [(86, 60), (88, 72), (86, 84)], [(74, 80), (78, 90), (76, 98)]):
         core = mline(pts)
         halo = ndimage.binary_dilation(core) & ~core & o.mask()
-        o.fill(halo, R['flame'][1]); o.fill(core, R['flame'][3])
-        o.px(*pts[1], R['flame'][4])
-    # eye glow on surrounding scales
-    gl = (np.hypot(XX + .5 - 60, YY + .5 - 45) < 9) & head
-    a = o.a[..., :3].astype(float); a[gl] = a[gl] * .6 + C('#ff9a3c')[:3] * .4; o.a[..., :3] = a.astype(np.uint8)
-    # eye
-    cx, cy = 60, 45
-    uu = (XX + .5 - cx) / 9
-    eye = (np.abs(YY + .5 - cy - .3 * (XX + .5 - cx)) <= 3.8 * (1 - uu * uu)) & (np.abs(uu) < 1)
-    o.tone(eye, 'flame', .3 + t_radial(cx, cy, 8) * 1.1, tex=0)
-    vv = (YY + .5 - cy) / 4
-    o.fill(eye & (np.abs(XX + .5 - cx - .3 * (YY + .5 - cy)) <= .9 * (1 - vv * vv) + .2), '#100306')
-    o.fill(eye & ~np.roll(eye, 1, 0), R['flame'][0])
-    o.px(56, 43, '#ffffff'); o.px(57, 43, R['flame'][4])
+        o.fill(halo, R['flame'][1]); o.fill(core, R['flame'][3]); o.px(*pts[1], R['flame'][4])
     o.rim('#ff8040', .55, 'tr')
     o.outline()
     return o
@@ -189,8 +212,8 @@ def dragon():
 def fx():
     o = Obj()
     sm = Obj()
-    sm.stroke(cubic((16, 54), (10, 48), (16, 42), (8, 34), 20), 2.4, .5, SMOKE[4])
-    sm.stroke(cubic((18, 55), (22, 50), (18, 46), (22, 40), 16), 1.6, .4, SMOKE[3])
+    sm.stroke(cubic((11, 50), (6, 44), (12, 38), (8, 28), 20), 2.4, .5, SMOKE[4])
+    sm.stroke(cubic((13, 49), (16, 44), (12, 40), (15, 34), 16), 1.6, .4, SMOKE[3])
     o.put(sm)
     rng = np.random.RandomState(8)
     for _ in range(26):
