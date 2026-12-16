@@ -617,6 +617,470 @@ def card_scales():
     return finish(o, '#ffe0a0', 8, 10)
 
 
+
+def feathers_tex(m, sx=4, sy=3):
+    """scalloped feather pattern: returns edge field"""
+    col = np.floor(XX / sx)
+    yy = YY + (col % 2) * sy / 2
+    lx = (XX % sx) / sx; ly = (yy % sy) / sy
+    return (ly + .5 * (2 * lx - 1) ** 2 > .85)
+
+
+# =============================================================== 9 OWL (close-up, staring)
+def card_owl():
+    cam_id(); light([-0.45, -0.65, 0.6]); RIMMIX[0] = '#a0b8f0'
+    o = Obj()
+    sky(o, ramp('#04060e', '#a0b8f0', 11, '#18264a'), (48, 40), 9, .08, 60)
+    moon(o, 48, 40, 30, ('#2a3050', '#5a6890', '#9aa8d0', '#d8e0f8'))
+    stars(o, 30, 9, '#e8e8ff', 140)
+    trees(o, [(4, 120, 12), (92, 116, 12)], '#050810', 10)
+    OW = ramp('#120a08', '#f0d8a8', 9, '#7a5634')
+    w = Obj()
+    branch = mpoly([(0, 124), (30, 120), (60, 122), (96, 116), (96, 126), (60, 130), (30, 130), (0, 134)])
+    w.tone(branch, 'wood', t_pillow(branch, 3) * .9, tex=.2)
+    for p in (((70, 120), (78, 112), (80, 104)), ((14, 124), (8, 116), (10, 110))):
+        w.stroke(bezier(*p, 12), 3, .8, R['wood'][2])
+    w.outline(); o.put(w)
+    b = Obj()
+    fe = feathers_tex(None, 4, 3)
+    body = mpoly([(48, 30), (66, 36), (76, 54), (78, 78), (74, 100), (64, 118), (48, 124), (32, 118), (22, 100), (18, 78), (20, 54), (30, 36)])
+    b.tone(body, OW, t_pillow(body, 14) * .85 - .12 * fe)
+    # ear tufts
+    for pts in ([(30, 38), (18, 12), (22, 10), (40, 32)], [(66, 38), (78, 12), (74, 10), (56, 32)]):
+        m = mpoly(pts); b.tone(m, OW, t_pillow(m, 3) * .85 - .1 * fe)
+    # wings folded at sides
+    for pts, sg in (([(20, 56), (30, 62), (34, 90), (30, 118), (22, 108), (16, 82)], -1), ([(76, 56), (66, 62), (62, 90), (66, 118), (74, 108), (80, 82)], 1)):
+        wm = mpoly(pts)
+        b.tone(wm, OW, t_pillow(wm, 4) * .7)
+        for y in range(66, 118, 6):
+            b.fill(mline([(48 + sg * 30, y), (48 + sg * 16, y + 4)]) & wm, OW[1])
+            b.fill(mline([(48 + sg * 30, y - 1), (48 + sg * 16, y + 3)]) & wm, OW[5])
+    # chest with chevrons
+    chest = mpoly([(48, 70), (60, 76), (64, 96), (58, 114), (48, 118), (38, 114), (32, 96), (36, 76)])
+    b.tone(chest, OW, t_pillow(chest, 6) + .12)
+    for y in range(78, 116, 5):
+        for x in range(36 + (y % 10) // 2, 61, 5):
+            if chest[y, x]:
+                b.pts([(x, y), (x + 1, y + 1), (x + 2, y)], OW[2])
+    # facial discs (heart-shaped)
+    disc = mpoly([(48, 50), (58, 42), (70, 46), (72, 60), (62, 70), (48, 74), (34, 70), (24, 60), (26, 46), (38, 42)])
+    b.tone(disc, OW, t_pillow(disc, 5) + .18)
+    ring = ndimage.binary_dilation(disc, iterations=2) & ~disc & body
+    b.fill(ring, OW[1])
+    ang = np.arctan2(YY - 58, XX - 48)
+    b.fill(disc & ((ang * 10) % 1 < .15) & (np.hypot(XX - 48, YY - 58) > 9), OW[5])
+    # eyes: huge, glowing amber, stern brows
+    for ex in (37, 59):
+        e = mcircle(ex, 57, 7.2)
+        b.fill(mcircle(ex, 57, 8.4), OW[0])
+        b.tone(e, ramp('#5a2006', '#fff4b0', 7, '#f0a020'), .3 + t_radial(ex + (1 if ex < 48 else -1), 58, 7) * .9, tex=0)
+        b.fill(mcircle(ex + (1 if ex < 48 else -1), 58, 3.4), '#06040a')
+        b.fill(mcircle(ex - 1.5, 55, 1.3), '#ffffff'); b.px(ex + 2, 60, '#ffe0a0')
+    for sg in (-1, 1):
+        br = mpoly([(48, 54), (48 + sg * 6, 47), (48 + sg * 20, 46), (48 + sg * 22, 49), (48 + sg * 8, 52)])
+        b.tone(br, OW, t_pillow(br, 2) * .6)
+    beak = mpoly([(45, 60), (51, 60), (50, 68), (48, 72), (46, 68)])
+    b.tone(beak, ramp('#2a1a0a', '#f0c870', 6), t_pillow(beak, 2) + .1)
+    b.fill(mline([(48, 61), (48, 70)]), '#3a2a12')
+    # talons on branch
+    for x in (38, 42, 46, 52, 56, 60):
+        tl = mpoly([(x - 1.4, 118), (x + 1.4, 118), (x + .5, 125)], smooth=False)
+        b.tone(tl, 'bone', t_cylv(x, 1.8) * .8)
+    b.rim('#a0b8f0', .55, 'tl')
+    b.outline()
+    o.put(b)
+    glow_add(o, 37, 57, 7, '#ffc060', .15, within=None)
+    return finish(o, '#a0b8f0', 9, 6)
+
+
+# =============================================================== 10 BOOKS + CANDLE
+def card_books():
+    cam_id(); light([.6, -0.55, 0.58]); RIMMIX[0] = '#ffc070'   # light comes from the candle (right)
+    o = Obj()
+    shelves(o, 10)
+    g = np.clip(1 - np.hypot(XX - 72, YY - 40) / 80, 0, 1)
+    a = o.a[..., :3].astype(float); a = a * (.25 + .8 * g)[..., None] + np.array([30, 14, 0]) * g[..., None]
+    o.a[..., :3] = np.clip(a, 0, 255).astype(np.uint8)
+    o.tone(YY >= 112, 'wood', .3 + .35 * np.clip((YY - 112) / 30, 0, 1) * g, tex=.2)
+    o.fill(mline([(0, 112), (W, 112)]), R['wood'][0])
+    k = Obj()
+    def tome(x0, y0, x1, y1, col, tilt=0):
+        rp = ramp(mix(col, '#000000', .75), mix(col, '#ffd0a0', .45), 8, col)
+        cover = mpoly([(x0, y0 + tilt), (x1, y0), (x1, y1), (x0, y1 + tilt)], smooth=False)
+        k.tone(cover, rp, t_cylh((y0 + y1) / 2, (y1 - y0) / 2 + 1) * .95, tex=.08)
+        pages = mpoly([(x1 - 3, y0 + 2), (x1 + 1, y0 + 2), (x1 + 1, y1 - 2), (x1 - 3, y1 - 2)], smooth=False)
+        k.tone(pages, 'paper', .7)
+        for yy in range(y0 + 3, y1 - 2, 2):
+            k.fill(mrect(x1 - 2, yy, x1, yy), R['paper'][2])
+        for bx in (x0 + 4, x0 + 8, x1 - 10):
+            k.tone(mpoly([(bx, y0 + tilt * (1 - (bx - x0) / (x1 - x0))), (bx + 1, y0), (bx + 1, y1), (bx, y1)], smooth=False), 'gold', t_cylh((y0 + y1) / 2, (y1 - y0) / 2 + 1))
+        lx = (x0 + x1) // 2
+        k.fill(mrect(lx - 6, y0 + 3, lx + 6, y1 - 3), R['gold'][1])
+        k.fill(mrect(lx - 5, y0 + 4, lx + 5, y1 - 4), R['paper'][2])
+        k.fill(mrect(lx - 3, (y0 + y1) // 2, lx + 3, (y0 + y1) // 2), R['paper'][0])
+    tome(6, 98, 60, 112, '#7a1c22')
+    tome(10, 84, 56, 98, '#1c3462')
+    tome(8, 70, 52, 84, '#245a2c')
+    tome(14, 58, 48, 70, '#5a3a6a')
+    # skull on top
+    sk = Obj()
+    cr = mpoly([(22, 46), (28, 40), (36, 40), (42, 46), (42, 54), (38, 58), (26, 58), (22, 54)])
+    jw = mpoly([(26, 56), (38, 56), (37, 61), (27, 61)])
+    sk.tone(cr | jw, 'bone', t_pillow(cr | jw, 5))
+    for ex in (27, 35):
+        sk.fill(mpoly([(ex - 2, 49), (ex + 2, 49), (ex + 2, 53), (ex - 2, 53)]), '#140a0a')
+    sk.fill(mpoly([(32, 54), (31, 57), (33, 57)], smooth=False), '#140a0a')
+    for x in range(27, 38, 2):
+        sk.fill(mrect(x, 58, x, 61), R['bone'][1])
+    k.put(sk)
+    k.rim('#ffc070', .5, 'r')
+    k.outline()
+    o.fill(mell(4, 108, 64, 116), '#0a0604')
+    o.put(k)
+    # candle in brass holder
+    c = Obj()
+    holder = mpoly([(62, 112), (88, 112), (84, 106), (78, 104), (72, 104), (66, 106)])
+    c.tone(holder, 'gold', t_pillow(holder, 3))
+    c.stroke(bezier((86, 108), (94, 104), (90, 98), 10), 2, 2, R['gold'][2])
+    wax = mpoly([(69, 50), (81, 50), (81, 104), (69, 104)], smooth=False)
+    c.tone(wax, 'paper', t_cylv(75, 7) * .9 + .12)
+    for x, l in ((70, 22), (73, 10), (79, 16), (76, 6)):
+        c.fill(mrect(x, 50, x + 1, 50 + l), R['paper'][4]); c.fill(mcircle(x + .5, 51 + l, 1.2), R['paper'][4])
+    c.fill(mell(69, 48, 81, 52), R['paper'][2]); c.fill(mell(71, 49, 79, 51), '#f8e8b0')
+    c.fill(mrect(75, 43, 75, 49), '#140a08')
+    c.rim('#ffc070', .4, 'l')
+    c.outline()
+    o.put(c)
+    glow_add(o, 75, 36, 34, '#ffb050', .3)
+    f = Obj()
+    fl = mpoly(bezier((71, 46), (70, 34), (76, 22), 12) + bezier((76, 22), (75, 32), (79, 38), 8)[1:] + bezier((79, 38), (80, 44), (76, 47), 6)[1:])
+    f.tone(fl, ramp('#8a1a06', '#ffffff', 7, '#ff9a20'), .3 + t_radial(75.5, 43, 12) * 1.1, tex=0)
+    f.fill(mell(74, 43, 77, 47), '#5aa0f0')
+    o.put(f)
+    sm = Obj(); sm.stroke(cubic((76, 22), (72, 14), (82, 10), (76, 2), 20), 1.4, .4, '#5a4a50'); o.put(sm)
+    return finish(o, '#ffc070', 10, 8)
+
+
+# =============================================================== 11 SIGNPOST + CROW
+def card_sign():
+    cam_id(); light([-0.5, -0.6, 0.62]); RIMMIX[0] = '#a0d0c8'
+    o = Obj()
+    sky(o, ramp('#060a0c', '#c0e0d8', 11, '#1a3a3c'), (70, 28), 11, .08, 50)
+    moon(o, 72, 26, 11)
+    stars(o, 22, 11)
+    ridge(o, 96, 18, '#0e1618', 12)
+    trees(o, [(8, 98, 10), (88, 92, 12)], '#070b0c', 13)
+    for y, k_ in ((92, .25), (100, .3)):
+        band = (YY > y + 2 * np.sin(XX * .12 + y)) & (YY < y + 8)
+        a = o.a[..., :3].astype(float); a[band] = a[band] * (1 - k_) + C('#6a9a98')[:3] * k_; o.a[..., :3] = a.astype(np.uint8)
+    gm = YY >= 108
+    o.tone(gm, ramp('#080c08', '#4a5a34', 7), .3 + .3 * np.clip((YY - 108) / 30, 0, 1), tex=.2)
+    road = mpoly([(40, 108), (56, 108), (88, 144), (8, 144)], smooth=False)
+    o.tone(road, ramp('#140f0a', '#7a6848', 7), .25 + .45 * np.clip((YY - 108) / 36, 0, 1), tex=.2)
+    for x, y in ((30, 126), (60, 132), (46, 118), (68, 122)):
+        o.tone(mell(x - 2, y - 1, x + 2, y + 1), 'stone', .6)
+    tufts(o, 106, 140, '#2a4a24', '#5a7a34', 11, 30)
+    p = Obj()
+    WD = ramp('#120a08', '#e0b070', 9, '#7a4a28')
+    post = mpoly([(42, 136), (52, 136), (53, 70), (52, 30), (44, 28), (43, 70)])
+    p.tone(post, WD, t_cylv(47.5, 6) * .85, tex=.2)
+    for y in (44, 64, 90, 110):
+        p.fill(mline([(43, y), (52, y + 1)]), WD[1])
+    for pts, k_ in (([(18, 34), (74, 30), (88, 38), (74, 46), (18, 48), (22, 41)], 0), ([(76, 54), (22, 58), (8, 66), (22, 74), (76, 70), (72, 62)], 1), ([(30, 82), (70, 80), (80, 86), (70, 92), (30, 94)], 2)):
+        bm = mpoly(pts, smooth=False)
+        p.tone(bm, WD, t_pillow(bm, 3) * (.95 - .08 * k_), tex=.22)
+        ys = [y for _, y in pts]; y0 = min(ys); y1 = max(ys)
+        for yy in range(y0 + 4, y1 - 2, 4):
+            p.fill(mline([(14, yy + 1), (86, yy - 1)]) & bm, WD[2])
+        for nx in (26, 66):
+            ny_ = (y0 + y1) // 2
+            if bm[ny_, nx]:
+                p.px(nx, ny_, '#a0a0b0'); p.px(nx, ny_ + 1, '#3a3a48')
+    p.rim('#a0d0c8', .45, 'tr')
+    p.outline()
+    o.put(p)
+    # crow on top, looking at you
+    cr = Obj()
+    CR = ['#06050a', '#121018', '#201c2a', '#34304a', '#5a5478']
+    body = mpoly([(40, 28), (38, 20), (42, 12), (50, 10), (56, 14), (58, 22), (54, 28)])
+    cr.tone(body, CR, t_pillow(body, 4) + .05)
+    cr.fill(mpoly([(40, 22), (32, 30), (36, 30), (42, 26)]), CR[1])
+    head = mcircle(48, 8, 5.5)
+    cr.tone(head, CR, t_sphere(47, 7, 6) + .05)
+    beak = mpoly([(46, 10), (50, 10), (48, 16)], smooth=False)
+    cr.tone(beak, ['#1a1a20', '#4a4a58', '#8a8a9a'], t_pillow(beak, 1.5) + .2)
+    for ex in (45, 51):
+        cr.fill(mrect(ex, 7, ex + 1, 8), '#ff3a2a'); cr.px(ex, 7, '#ffc0a0')
+    for x in (45, 50):
+        cr.fill(mrect(x, 28, x, 30), '#3a3a40')
+    cr.rim('#a0d0c8', .6, 'tr')
+    cr.outline('#020204')
+    o.put(cr)
+    return finish(o, '#a0d0c8', 11, 6)
+
+
+
+def gem(o, cx, cy, r, rp, shape='oval'):
+    m = mell(cx - r, cy - r * .8, cx + r, cy + r * .8) if shape == 'oval' else mpoly([(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)], smooth=False)
+    o.tone(m, rp, .25 + t_radial(cx - r * .3, cy - r * .3, r * 1.3) * .9, tex=0)
+    o.px(int(cx - r * .4), int(cy - r * .4), '#ffffff')
+    return m
+
+
+# =============================================================== 12 TREASURE CHEST
+def card_chest():
+    cam_id(); light([-0.35, -0.75, 0.55]); RIMMIX[0] = '#ffd070'
+    o = Obj()
+    # vault: stone block wall
+    ST = ramp('#060508', '#6a5a5a', 8, '#2a2226')
+    o.tone(np.ones((H, W), bool), ST, .35 + .1 * NOISE[:H, :W] if False else np.full((H, W), .35), tex=.25)
+    for r_, y in enumerate(range(0, 112, 11)):
+        o.fill(mrect(0, y, W, y), '#08060a')
+        off = (r_ % 2) * 11
+        for x in range(off - 22, W, 22):
+            blk = mrect(x + 1, y + 1, x + 21, y + 10)
+            o.tone(blk, ST, t_pillow(blk, 3) * .55 + .05 * ((x * 7 + y) % 3), tex=.3)
+            o.fill(mrect(x, y, x, y + 10), '#08060a')
+    # floor
+    fl = YY >= 112
+    o.tone(fl, ST, .2 + .35 * np.clip((YY - 112) / 32, 0, 1), tex=.3)
+    for x in range(-40, 140, 14):
+        o.fill(mline([(48 + (x - 48) * .45, 112), (x, 144)]) & fl, '#08060a')
+    o.fill(mline([(0, 124), (W, 124)]), '#0a080a')
+    # torches on wall
+    for tx in (14, 82):
+        t = Obj()
+        t.rod((tx, 58), (tx, 44), 2, 'wood')
+        t.tone(mrect(tx - 3, 54, tx + 3, 57), 'dsteel', t_cylh(55.5, 2))
+        t.outline(); o.put(t)
+        glow_add(o, tx, 36, 30, '#ff9a30', .3)
+        f = Obj(); flame(f, tx, 44, 12, 3.4, ramp('#8a1a06', '#fff6c0', 7, '#ff8a20'), lean=1); o.put(f)
+    # back glow from chest
+    glow_add(o, 48, 74, 52, '#ffc040', .45)
+    rays(o, 48, 72, '#ffe090', 9, 4, 12, 62)
+    WD = ramp('#100604', '#d08850', 9, '#6a3418')
+    c = Obj()
+    # lid (open, tilted back) – inner face visible
+    lid = mpoly([(14, 70), (16, 40), (26, 30), (70, 30), (80, 40), (82, 70)], smooth=False)
+    c.tone(lid, WD, .32 + .4 * np.clip((YY - 30) / 40, 0, 1), tex=.3)
+    glow_add(c, 48, 72, 40, '#ffc040', .35, within=lid)
+    for x in range(22, 80, 9):
+        c.fill(mline([(x, 33), (x + (x - 48) * .05, 70)]) & lid, WD[0])
+    lidr = ndimage.binary_dilation(lid, iterations=3) & ~lid & (YY < 72)
+    c.tone(lidr, 'dsteel', t_pillow(lidr, 2) + .1)
+    for x, y in ((18, 44), (78, 44), (48, 31)):
+        c.px(x, y, R['gold'][4])
+    o.put(c); c = Obj()
+    # gold heap
+    heap = mpoly([(14, 76), (20, 62), (32, 54), (48, 50), (64, 54), (76, 62), (82, 76)])
+    c.tone(heap, 'gold', t_sphere(40, 56, 40, 22) * .95 + .05)
+    rng = np.random.RandomState(12)
+    pts = sorted([(rng.uniform(16, 80), rng.uniform(52, 76)) for _ in range(140)], key=lambda p: p[1])
+    for x, y in pts:
+        if heap[int(y), int(x)]:
+            coin3d(c, x, y, rng.choice([3, 4, 5]), .45, rng.uniform(-.1, .15))
+    # goblet, crown, gems in the pile
+    cup = mpoly([(26, 44), (36, 44), (35, 50), (32, 53), (30, 53), (27, 50)])
+    c.tone(cup, 'gold', t_cylv(31, 6) + .05); c.fill(mell(26, 43, 36, 46), R['gold'][1])
+    c.fill(mrect(30, 53, 32, 58), R['gold'][3]); c.fill(mell(27, 57, 35, 60), R['gold'][3])
+    crown = mpoly([(56, 52), (57, 44), (60, 48), (63, 42), (66, 48), (69, 44), (70, 52)], smooth=False)
+    c.tone(crown, 'gold', t_cylv(63, 8) + .1)
+    gem(c, 63, 49, 1.6, ramp('#300408', '#ff9090', 5, '#e02030'))
+    for x, y, rp in ((44, 56, ramp('#03200c', '#a0ffc0', 5, '#20c060')), (22, 68, ramp('#060a30', '#a0c8ff', 5, '#3060f0')), (72, 66, ramp('#200420', '#ffa0ff', 5, '#c030c0')), (54, 62, ramp('#300408', '#ff9090', 5, '#e02030'))):
+        gem(c, x, y, 2.4, rp)
+    o.put(c); c = Obj()
+    # chest body (front, slightly from above)
+    body = mpoly([(10, 74), (86, 74), (84, 116), (12, 116)], smooth=False)
+    c.tone(body, WD, t_pillow(body, 5) * .85, tex=.3)
+    for y in (84, 95, 106):
+        c.fill(mline([(11, y), (85, y)]) & body, WD[0]); c.fill(mline([(11, y + 1), (85, y + 1)]) & body, WD[4])
+    rimb = mpoly([(8, 72), (88, 72), (88, 77), (8, 77)], smooth=False)
+    c.tone(rimb, 'gold', t_cylh(74, 3) + .05)
+    for x0 in (14, 74):
+        band = mpoly([(x0, 77), (x0 + 8, 77), (x0 + 8, 116), (x0, 116)], smooth=False)
+        c.tone(band, 'gold', t_cylv(x0 + 4, 5) * .9)
+        for y in (82, 96, 110):
+            c.fill(mcircle(x0 + 4, y, 1.2), R['gold'][4]); c.px(x0 + 4, y + 1, R['gold'][1])
+    # lock plate with skull
+    lp = mpoly([(40, 74), (56, 74), (57, 92), (48, 98), (39, 92)])
+    c.tone(lp, 'gold', t_pillow(lp, 3) + .05)
+    sk = mpoly([(44, 78), (52, 78), (53, 84), (51, 88), (45, 88), (43, 84)])
+    c.tone(sk, 'bone', t_pillow(sk, 2) + .05)
+    for ex in (45, 50):
+        c.fill(mrect(ex, 82, ex + 1, 83), '#100606')
+    c.fill(mrect(47, 90, 48, 94), '#100606')
+    # corner feet
+    for x0 in (10, 80):
+        ft = mpoly([(x0, 112), (x0 + 6, 112), (x0 + 7, 118), (x0 - 1, 118)], smooth=False)
+        c.tone(ft, 'gold', t_pillow(ft, 2))
+    c.rim('#ffe090', .55, 'tl')
+    c.outline()
+    o.fill(mell(4, 112, 92, 124), '#0a0606')
+    o.put(c)
+    # spilled coins on floor
+    f = Obj()
+    for x, y in ((8, 128), (18, 124), (24, 132), (70, 126), (80, 132), (88, 122), (58, 136), (36, 138)):
+        coin3d(f, x, y, 5, .45)
+    for x0, y0 in ((76, 116), (66, 122)):
+        for k in range(4):
+            coin3d(f, x0, y0 - k * 1.6, 6, .45)
+    f.outline(); o.put(f)
+    glow_add(o, 48, 56, 22, '#fff0b0', .2)
+    s = Obj()
+    for x, y, z in ((30, 48, 2), (66, 40, 2), (50, 46, 1), (20, 60, 1), (76, 58, 1)):
+        sparkle(s, x, y, z)
+    o.put(s)
+    return finish(o, '#ffd070', 12, 20)
+
+
+# =============================================================== 13 BLOOD ORB STAFF
+def card_orb():
+    cam_id(); light([-0.45, -0.6, 0.65]); RIMMIX[0] = '#ff6a50'
+    o = Obj()
+    sky(o, ramp('#0a0208', '#ff8a6a', 11, '#5a0a1e'), (48, 52), 13, .2, 64)
+    stars(o, 26, 13, '#ffd0d0', 140)
+    ang = np.arctan2(YY - 52, XX - 48); d = np.hypot(XX - 48, YY - 52)
+    sw = (np.sin(ang * 3 + d * .22) > .55) & (d > 30) & (d < 70)
+    a = o.a[..., :3].astype(float); a[sw] = a[sw] * .7 + C('#c02a3a')[:3] * .3; o.a[..., :3] = a.astype(np.uint8)
+    ridge(o, 118, 10, '#120408', 13)
+    glow_add(o, 48, 52, 46, '#ff4a3a', .4)
+    # staff shaft
+    s = Obj()
+    WD = ramp('#0a0404', '#a07060', 8, '#3a1a18')
+    sh = s.rod((44, 144), (47, 76), 3.2, WD)
+    for y in (100, 112, 124):
+        s.fill(mrect(42, y, 50, y + 2) & ndimage.binary_dilation(s.mask(), iterations=1), R['dsteel'][3])
+    wrap = mrect(41, 84, 51, 96) & ndimage.binary_dilation(s.mask(), iterations=1)
+    s.tone(wrap, 'leather', t_cylv(46, 5))
+    for y in range(85, 96, 2):
+        s.fill(mline([(41, y), (51, y + 1)]) & wrap, R['leather'][0])
+    s.outline(); o.put(s)
+    # claw prongs (back)
+    p = Obj()
+    DS = ramp('#06060a', '#c0c0d0', 8, '#4a4a5a')
+    for pts in ([(42, 80), (30, 70), (24, 54), (26, 40), (30, 38), (31, 52), (38, 68)], [(52, 80), (64, 70), (70, 54), (68, 40), (64, 38), (63, 52), (56, 68)]):
+        m = mpoly(pts); p.tone(m, DS, t_pillow(m, 2.5) + .05)
+    cup = mpoly([(36, 76), (60, 76), (56, 84), (40, 84)])
+    p.tone(cup, DS, t_pillow(cup, 3))
+    p.outline(); o.put(p)
+    # orb
+    b = Obj()
+    orb = mcircle(48, 52, 18.5)
+    b.tone(orb, ramp('#1a0206', '#ffb090', 9, '#b0101e'), t_sphere(43, 46, 21) * .85 + .05, tex=0)
+    d = np.hypot(XX - 48, YY - 52); ang = np.arctan2(YY - 52, XX - 48)
+    for k in range(3):
+        swirl = (np.abs(((ang + d * .16 + k * 2.1) % (2 * np.pi)) - np.pi) < .22) & (d < 15) & (d > 3)
+        b.fill(swirl & orb, mix('#ff6a50', '#ffd0a0', .3 * k))
+    inner = mcircle(48, 53, 6)
+    b.tone(inner, ramp('#ff4020', '#ffffff', 5), t_radial(48, 53, 6) + .2, tex=0)
+    b.fill(mcircle(48, 53, 1.8), '#ffffff')
+    # an eye inside the orb
+    eye = mell(42, 50, 54, 56)
+    b.tone(eye, ramp('#ff6040', '#fff8d0', 5), .4 + t_radial(48, 53, 6) * .8, tex=0)
+    b.fill(mell(47, 50, 49, 56), '#14020a')
+    b.fill(mpoly([(32, 44), (38, 37), (42, 36), (36, 44)]), '#ffd0c0'); b.px(37, 39, '#ffffff'); b.px(35, 42, '#ffffff')
+    b.fill(mell(52, 63, 60, 66) & orb, '#ff8a70')
+    b.rim('#ff8a70', .5, 'br')
+    b.outline('#200206')
+    o.put(b)
+    # claw tips (front) gripping the orb
+    q = Obj()
+    for pts in ([(26, 46), (32, 42), (36, 46), (31, 48)], [(70, 46), (64, 42), (60, 46), (65, 48)], [(40, 72), (44, 64), (48, 70)], [(56, 72), (52, 64), (48, 70)]):
+        m = mpoly(pts, smooth=False); q.tone(m, DS, t_pillow(m, 1.5) + .15)
+    q.outline(); o.put(q)
+    glow_add(o, 48, 52, 24, '#ff7050', .18)
+    # floating runes/particles orbiting
+    r = Obj()
+    for k in range(9):
+        a_ = k * 2 * np.pi / 9 + .3
+        x, y = 48 + 30 * np.cos(a_), 52 + 11 * np.sin(a_)
+        if y > 52 and abs(x - 48) < 18:
+            continue
+        r.pts([(int(x), int(y)), (int(x) + 1, int(y)), (int(x), int(y) - 1)], '#ffb0a0' if k % 2 else '#ff5a4a')
+    o.put(r)
+    return finish(o, '#ff6a50', 13, 18)
+
+
+# =============================================================== 14 CRYSTAL HEART
+def card_heart():
+    cam_id(); light([-0.4, -0.7, 0.6]); RIMMIX[0] = '#ffb0c8'
+    o = Obj()
+    sky(o, ramp('#0a040a', '#ffc0d0', 11, '#5a1a3a'), (48, 50), 14, .12, 60)
+    # shrine arch
+    SR = ramp('#0a060c', '#b098a8', 8, '#3a2a38')
+    for x0 in (8, 72):
+        col = mrect(x0, 20, x0 + 16, 112)
+        o.tone(col, SR, t_cylv(x0 + 8, 9) * .75, tex=.2)
+        for x in range(x0 + 3, x0 + 15, 4):
+            o.fill(mrect(x, 26, x, 108), SR[1])
+        o.tone(mrect(x0 - 2, 106, x0 + 18, 112), SR, t_cylh(109, 4) * .8)
+        o.tone(mrect(x0 - 2, 18, x0 + 18, 24), SR, t_cylh(21, 4) * .8)
+    arch = (np.hypot(XX - 48, (YY - 24) * 1.1) < 40) & (np.hypot(XX - 48, (YY - 24) * 1.1) > 32) & (YY < 24)
+    o.tone(arch, SR, t_pillow(arch, 3) * .8, tex=.2)
+    for a_ in np.linspace(np.pi * 1.06, np.pi * 1.94, 9):
+        o.fill(mline([(48 + 32 * np.cos(a_), 24 + 29 * np.sin(a_)), (48 + 40 * np.cos(a_), 24 + 36 * np.sin(a_))]) & arch, SR[1])
+    # floor
+    fl = YY >= 112
+    o.tone(fl, SR, .2 + .3 * np.clip((YY - 112) / 32, 0, 1), tex=.15)
+    for y in (118, 128):
+        o.fill(mrect(0, y, W, y), SR[0])
+    # rose petals & vines on pillars
+    v = Obj()
+    for x0, sg in ((12, 1), (84, -1)):
+        pts = cubic((x0, 112), (x0 + sg * 10, 90), (x0 - sg * 4, 60), (x0 + sg * 6, 24), 40)
+        v.stroke(pts, 1.6, 1, '#1a3a1a')
+        for i in range(4, 40, 7):
+            x, y = pts[i]
+            lm = leaf_poly((x, y), (x + sg * 4, y - 3), 1.8)[0]
+            v.tone(mpoly(lm), 'green', .5)
+            if i % 2:
+                rs = mcircle(x - sg * 2, y + 1, 2.2); v.tone(rs, ramp('#2a0410', '#ff90a0', 5, '#c01838'), t_sphere(x - sg * 2 - .6, y, 2.4))
+    v.outline(); o.put(v)
+    glow_add(o, 48, 56, 44, '#ff3a7a', .35)
+    rays(o, 48, 56, '#ff90b0', 10, 3, 18, 64)
+    # pedestal
+    p = Obj()
+    top = mpoly([(26, 88), (70, 88), (66, 94), (30, 94)], smooth=False)
+    p.tone(top, SR, t_pillow(top, 2) + .15)
+    col = mrect(34, 94, 62, 112)
+    p.tone(col, SR, t_cylv(48, 15))
+    for x in (39, 44, 52, 57):
+        p.fill(mrect(x, 96, x, 110), SR[1])
+    base = mpoly([(28, 112), (68, 112), (74, 120), (22, 120)], smooth=False)
+    p.tone(base, SR, t_pillow(base, 2) + .1)
+    p.fill(mrect(27, 89, 69, 89), mix(SR[5], '#ff6a9a', .5))
+    p.rim('#ffb0c8', .4, 'tl'); p.outline(); o.put(p)
+    # heart crystal (big, faceted)
+    h = Obj()
+    hp = [(48, 36), (42, 26), (31, 22), (21, 28), (18, 40), (24, 54), (36, 66), (48, 80), (60, 66), (72, 54), (78, 40), (75, 28), (65, 22), (54, 26)]
+    HR = ramp('#1a0208', '#ffc8d8', 9, '#b81a40')
+    h.facets((40, 42), hp, HR, -.12)
+    inner = [(48, 44), (42, 36), (34, 35), (29, 40), (30, 49), (48, 68), (66, 49), (67, 40), (62, 35), (54, 36)]
+    h.facets((44, 46), inner, HR, .02)
+    for q in inner:
+        h.fill(mline([(46, 48), q]), HR[4])
+    for a_, b_ in zip(hp, inner):
+        h.fill(mline([a_, b_]), HR[2])
+    core = mpoly([(48, 50), (44, 46), (41, 48), (42, 53), (48, 60), (54, 53), (55, 48), (52, 46)])
+    h.tone(core, ramp('#ff5080', '#ffffff', 5), .3 + t_radial(48, 52, 9), tex=0)
+    h.pts([(26, 30), (27, 29), (28, 29), (24, 33), (24, 34), (23, 36)], '#ffe8f0')
+    h.fill(mline([(32, 27), (38, 30)]), '#ffd0e0')
+    h.rim('#ffb0c8', .5, 'br')
+    h.outline('#24020c')
+    o.put(h)
+    glow_add(o, 48, 52, 12, '#ffffff', .15)
+    # floating shards
+    sh = Obj()
+    for x, y, r_ in ((14, 70, 3), (82, 64, 3.5), (20, 46, 2), (78, 84, 2.2)):
+        sh.facets((x - .5, y - .5), [(x, y - r_ * 1.5), (x + r_, y), (x, y + r_ * 1.5), (x - r_, y)], HR, .15)
+    sh.outline(); o.put(sh)
+    s = Obj()
+    for x, y, z in ((26, 20, 2), (74, 22, 1), (70, 76, 1), (16, 58, 1)):
+        sparkle(s, x, y, z, '#ffe0e8', '#ff7aa0')
+    o.put(s)
+    return finish(o, '#ffb0c8', 14, 16)
+
+
 if __name__ == '__main__':
     todo = sys.argv[1:] or [n[5:] for n in dir() if n.startswith('card_')]
     for n in todo:
