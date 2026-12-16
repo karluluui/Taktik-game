@@ -16,11 +16,16 @@ NOISE = [np.zeros((H, W))]
 CAM = [1.0, 32.0, 32.0, 0.0]
 
 
-def set_zoom(z, seed=0, cx=32.0, cy=32.0, rot=0.0):
+TGT = [32.0, 32.0]
+RIMMIX = ['#ff5a3c']
+
+
+def set_zoom(z, seed=0, cx=32.0, cy=32.0, rot=0.0, tx=None, ty=None):
     CAM[:] = [z, cx, cy, math.radians(rot)]
+    TGT[:] = [cx if tx is None else tx, cy if ty is None else ty]
     Z[0] = z
     c, s_ = math.cos(-CAM[3]), math.sin(-CAM[3])
-    dx, dy = (PX + .5 - cx) / z, (PY + .5 - cy) / z
+    dx, dy = (PX + .5 - TGT[0]) / z, (PY + .5 - TGT[1]) / z
     XX[...] = dx * c - dy * s_ + cx - .5
     YY[...] = dx * s_ + dy * c + cy - .5
     XI[...] = np.floor(XX + .5); YI[...] = np.floor(YY + .5)
@@ -33,7 +38,7 @@ def T2(x, y):
     z, cx, cy, r = CAM
     dx, dy = x + .5 - cx, y + .5 - cy
     c, s_ = math.cos(r), math.sin(r)
-    return (z * (dx * c - dy * s_) + cx - .5, z * (dx * s_ + dy * c) + cy - .5)
+    return (z * (dx * c - dy * s_) + TGT[0] - .5, z * (dx * s_ + dy * c) + TGT[1] - .5)
 
 
 def T(v):
@@ -243,7 +248,7 @@ class Obj:
         if 'l' in dirs: e[:, 1:] |= m[:, 1:] & ~m[:, :-1]
         if 't' in dirs: e[1:, :] |= m[1:, :] & ~m[:-1, :]
         if within is not None: e &= within
-        c = (C(col)[:3].astype(float) + C('#ff5a3c')[:3].astype(float)) / 2
+        c = (C(col)[:3].astype(float) + C(RIMMIX[0])[:3].astype(float)) / 2
         self.a[e, :3] = (self.a[e, :3].astype(float) * (1 - k) + c * k).astype(np.uint8)
         return self
 

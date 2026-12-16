@@ -113,8 +113,8 @@ def i_turtle():
     o.tone(dome, 'moss', t_pillow(dome, 9) * .9)
     for hx, hy, r in [(30, 28, 7), (18, 33, 6), (42, 33, 6), (23, 18, 6), (37, 18, 6)]:
         pts = [(hx + r * math.cos(a), hy + r * 0.8 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 7)[:-1]]
-        im = Image.new('L', (S, S), 0); ImageDraw.Draw(im).polygon(pts, outline=1)
-        o.fill((np.array(im) > 0) & dome, R['moss'][0])
+        hp = mpoly(pts, smooth=False)
+        o.fill((hp & ~ndimage.binary_erosion(hp)) & dome, R['moss'][0])
         o.fill(mpoly([(hx - 1.5, hy + 1), (hx, hy - 4), (hx + 1.5, hy + 1)]) & dome, R['bone'][3])
         o.px(int(hx) - 1, int(hy) - 1, R['bone'][4]); o.px(int(hx) + 1, int(hy), R['bone'][2])
     rim = mpoly([(8, 39), (52, 39), (53, 43), (7, 43)])
