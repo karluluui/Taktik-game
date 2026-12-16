@@ -200,13 +200,6 @@ def dragon():
         if i % 2 == 0:
             o.px(x, y, '#f07838')
     o.px(42, 69 + D, '#ffc860')
-    for x, y0, l, up in ((33, 66, 6, False), (51, 66, 6, False), (37, 68, 4, True), (47, 68, 4, True), (30, 64, 4, False), (54, 64, 4, False)):
-        y0 += D
-        if up:
-            tm = mpoly([(x - 1.5, y0 + 1), (x + 1.5, y0 + 1), (x, y0 - l)], smooth=False)
-        else:
-            tm = mpoly([(x - 1.6, y0 - 1), (x + 1.6, y0 - 1), (x + (x - 42) * .05, y0 + l)], smooth=False)
-        o.tone(tm, 'bone', t_cylv(x, 2) + .12, tex=.03)
     spike(tuple(P([(42, 50), (41, 46), (42, 43), (43, 40)])), 3.4)
     for p in (P([(36, 22), (35, 17), (37, 13), (39, 10)]), P([(48, 21), (50, 16), (52, 13), (54, 10)])):
         spike(tuple(p), 3)
