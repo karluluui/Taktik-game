@@ -561,7 +561,7 @@ def card_bag():
 
 
 # =============================================================== 8 SCALES
-def card_scales():
+def card_scales_v1():
     cam_id(); light([-0.5, -0.6, 0.62]); RIMMIX[0] = '#ffe0a0'
     o = Obj()
     sky(o, ramp('#0a0806', '#fff0b8', 11, '#4a3418'), (48, 44), 8, .08, 60)
@@ -2199,6 +2199,122 @@ def card_boot():
         sparkle(s2, x, y, zz, '#ffffff', '#8ab8ff')
     o.put(s2)
     return finish(o, '#8ab8ff', 21, 18)
+
+
+
+# =============================================================== 8 LADY JUSTICE
+def card_scales():
+    cam_id(); light([0.62, -0.5, 0.6]); RIMMIX[0] = '#ffd890'
+    o = Obj()
+    sky(o, ramp('#060406', '#ffe0a0', 11, '#3a2414'), (70, 20), 8, .1, 70)
+    SR = ramp('#060406', '#8a7458', 8, '#2a2016')
+    for x0 in (4, 62):
+        col = mrect(x0, 0, x0 + 14, 144)
+        o.tone(col, SR, t_cylv(x0 + 7, 8) * .55, tex=.2)
+        for x in range(x0 + 3, x0 + 13, 4):
+            o.fill(mrect(x, 0, x, 144), SR[0])
+    rays(o, 84, -4, '#ffe8b0', 7, 3, 0, 150)
+    glow_add(o, 60, 40, 60, '#ffc060', .3)
+    glow_add(o, 36, 58, 30, '#ffd070', .4)
+    halo = np.abs(np.hypot(XX - 36, YY - 58) - 24) < 1.2
+    o.fill(halo, '#e0a040'); o.fill(np.abs(np.hypot(XX - 36, YY - 58) - 24) < .5, '#fff0b0')
+    for a_ in np.linspace(0, 2 * np.pi, 24, endpoint=False):
+        o.fill(mline([(36 + 26 * np.cos(a_), 58 + 26 * np.sin(a_)), (36 + 30 * np.cos(a_), 58 + 30 * np.sin(a_))]), '#c08030')
+    MB = ramp('#160c0c', '#fff6e0', 10, '#a89488')
+    GD = 'gold'
+    # sword (left, standing)
+    b = Obj()
+    # robe / shoulders
+    robe = mpoly([(6, 144), (10, 112), (18, 98), (30, 92), (44, 92), (58, 96), (70, 108), (80, 144)])
+    b.tone(robe, MB, t_pillow(robe, 10) * .75 + .05, tex=.06)
+    for c in (((52, 98), (36, 112), (18, 128)), ((52, 98), (40, 120), (30, 144)), ((52, 100), (50, 122), (46, 144)), ((54, 100), (62, 120), (66, 144)), ((22, 98), (16, 116), (14, 136))):
+        pts = bezier(*c, 20)
+        b.fill(mline(pts) & robe, MB[1]); b.fill(mline([(x + 1, y) for x, y in pts]) & robe, MB[3]); b.fill(mline([(x + 2, y) for x, y in pts]) & robe, MB[7])
+    # gold clasp + sash
+    b.tone(mcircle(52, 98, 3), GD, t_sphere(51, 97, 3.4))
+    sash = mpoly([(50, 98), (56, 98), (34, 144), (26, 144)], smooth=False) & robe
+    b.tone(sash, 'blood', t_pillow(sash, 2) * .8)
+    # raised arm (right side)
+    arm = Obj()
+    tendril(arm, cubic((56, 100), (66, 94), (74, 86), (76, 74), 20), 10, 8, MB, .05)
+    tendril(arm, cubic((76, 76), (76, 60), (72, 46), (68, 36), 16), 8, 6.5, MB, .05)
+    arm.fill(mline(bezier((70, 82), (74, 78), (78, 76), 8)), MB[3])
+    # drapery hanging from the arm
+    dr = mpoly([(60, 96), (72, 86), (78, 96), (76, 112), (70, 104), (66, 110)])
+    arm.tone(dr, MB, t_pillow(dr, 3) * .7 + .1, tex=.05)
+    arm.fill(mline([(70, 90), (72, 106)]) & dr, MB[2])
+    b.put(arm)
+    # neck
+    neck = mpoly([(33, 78), (40, 78), (41, 94), (32, 94)], smooth=False)
+    b.tone(neck, MB, t_cylv(37, 6) * .8)
+    # hair mass behind head
+    hair = mpoly([(36, 41), (48, 44), (53, 56), (52, 70), (48, 80), (44, 74), (28, 74), (23, 82), (19, 70), (18, 56), (23, 44)])
+    b.tone(hair, MB, t_pillow(hair, 6) * .7, tex=.08)
+    for k in range(7):
+        x0 = 20 + k * 5
+        b.fill(mline(bezier((x0, 46 + abs(x0 - 36) * .3), (x0 + 3 * np.sign(x0 - 36), 62), (x0 + 5 * np.sign(x0 - 36), 80), 14)) & hair, MB[2])
+    for c in (((22, 70), (18, 82), (22, 96)), ((50, 70), (54, 82), (50, 94))):
+        tendril(b, bezier(*c, 14), 3.4, 1.4, MB, .05)
+    bun = mell(28, 34, 46, 46); b.tone(bun, MB, t_sphere(38, 38, 10, 7) * .85)
+    for k in range(3):
+        b.fill(mline(bezier((30 + k * 5, 36), (34 + k * 5, 41), (31 + k * 5, 45), 8)) & bun, MB[3])
+    # face
+    face = mpoly([(36, 48), (46, 51), (49, 61), (47, 71), (42, 79), (37, 82), (32, 80), (26, 72), (23, 61), (26, 51)])
+    b.tone(face, MB, t_sphere(42, 58, 15, 22) * 1.0, tex=.04)
+    # nose, lips, chin
+    b.fill(mline([(37, 64), (38, 71)]), MB[8]); b.fill(mline([(35, 66), (35, 71)]) & face, MB[4])
+    b.pts([(36, 72), (38, 72)], MB[3])
+    b.fill(mline([(34, 76), (40, 76)]), MB[2])
+    b.fill(mline([(35, 77), (39, 77)]), MB[7])
+    b.fill(mline([(26, 70), (30, 78)]) & face, MB[4])
+    # blindfold (red cloth), knot and flowing ends on the right
+    bf = mpoly([(21, 58), (50, 58), (52, 64), (21, 65)], smooth=False) & ndimage.binary_dilation(face | hair, iterations=1)
+    b.tone(bf, 'blood', t_cylh(61, 4) * .85 + .1)
+    b.fill(mline([(22, 60), (50, 60)]) & bf, R['blood'][1])
+    knot = mcircle(53, 62, 2.6); b.tone(knot, 'blood', t_sphere(52, 61, 3))
+    for c1, c2, c3 in (((58, 66), (54, 76), (60, 84)), ((60, 62), (62, 70), (66, 78))):
+        tendril(b, cubic((53, 63), c1, c2, c3, 16), 3.2, 1.6, R['blood'], .05)
+    # laurel crown
+    for side in (-1, 1):
+        for k in range(5):
+            t = k / 4
+            x = 36 + side * (6 + 12 * t); y = 47 + 6 * t * t
+            lp, _ = leaf_poly((x, y), (x + side * 3, y - 3), 1.6)
+            b.tone(mpoly(lp), GD, .65)
+    b.rim('#ffe0a0', .75, 'r')
+    b.outline('#0a0606')
+    o.put(b)
+    # scales held up
+    sc = Obj()
+    G = ramp('#2e140c', '#fff4b0', 9, '#c88420')
+    hand = mpoly([(63, 28), (72, 26), (74, 30), (72, 37), (64, 37)])
+    sc.tone(hand, MB, t_sphere(70, 28, 7, 6) * .9 + .05)
+    for y in (30, 33):
+        sc.fill(mline([(64, y), (72, y - 1)]), MB[3])
+    sc.fill(mline([(72, 27), (74, 31)]), MB[8])
+    sc.tone(mrect(67, 12, 69, 28), G, t_cylv(68, 2))
+    sc.facets((68, 8), [(68, 3), (71, 9), (68, 14), (65, 9)], G)
+    beam = mpoly([(53, 16), (83, 16), (83, 19), (53, 19)], smooth=False)
+    sc.tone(beam, G, t_cylh(17.5, 2) + .1)
+    for x in (53, 83):
+        sc.tone(mcircle(x, 17.5, 2.2), G, t_sphere(x - .5, 17, 2.4))
+    for x in (55, 81):
+        for dx in (-5, 0, 5):
+            sc.fill(mline([(x, 20), (x + dx, 46)]), G[3] if dx <= 0 else G[2])
+        pan = mpoly([(x - 6.5, 46), (x + 6.5, 46), (x + 4.5, 51), (x - 4.5, 51)])
+        sc.tone(pan, G, t_pillow(pan, 2.5))
+        sc.fill(mrect(x - 6, 46, x + 6, 46), G[7])
+    # pans: glowing feather vs heart
+    pts, _ = leaf_poly((53, 46), (59, 35), 2.4, 1)
+    m = mpoly(pts); sc.tone(m, 'white', t_pillow(m, 1.5) + .2); sc.fill(mline([(53, 46), (59, 35)]) & m, R['white'][1])
+    hm = mpoly([(81, 45), (77, 41), (77, 38), (79, 37), (81, 38), (83, 37), (85, 38), (85, 41)])
+    sc.tone(hm, 'red', t_sphere(80, 39, 4) + .1)
+    sc.rim('#fff0c0', .5, 'tr')
+    sc.outline('#140806')
+    o.put(sc)
+    glow_add(o, 68, 20, 22, '#fff0c0', .2)
+    s2 = Obj(); sparkle(s2, 68, 4, 2); sparkle(s2, 58, 34, 1, '#ffffff', '#ffffff'); o.put(s2)
+    return finish(o, '#ffd890', 8, 16)
 
 
 if __name__ == '__main__':
