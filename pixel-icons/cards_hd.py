@@ -1689,7 +1689,7 @@ def card_magicbook():
 
 
 # =============================================================== 9 OWL – close-up
-def card_owl():
+def card_owl_v2():
     cam_id(); light([-0.45, -0.6, 0.65]); RIMMIX[0] = '#a0b8f0'
     o = Obj()
     sky(o, ramp('#04060e', '#a0b8f0', 11, '#18264a'), (48, 40), 9, .08, 60)
@@ -1769,7 +1769,7 @@ def card_owl():
 
 
 # =============================================================== 18 KNIGHT – close-up helm
-def card_knight():
+def card_knight_v2():
     cam_id(); light([-0.5, -0.55, 0.67]); RIMMIX[0] = '#c0c8f0'
     o = Obj()
     sky(o, ramp('#06060c', '#c0c8f0', 11, '#2a2a4a'), (48, 40), 18, .1, 60)
@@ -1836,6 +1836,202 @@ def card_knight():
     o.put(K)
     glow_add(o, 32, 73, 10, '#5aa0ff', .2); glow_add(o, 64, 73, 10, '#5aa0ff', .2)
     return finish(o, '#c0c8f0', 18, 8)
+
+
+
+def storm_bg(bgr, smoke, rimc, bolt_core, bolt_halo):
+    import card_dragon as cd
+    ob, os_ = cd.BGR, cd.SMOKE
+    cd.BGR, cd.SMOKE = bgr, smoke
+    o = cd.background()
+    cd.BGR, cd.SMOKE = ob, os_
+    return o
+
+
+# =============================================================== 9 OWL – epic
+def card_owl():
+    cam_id(); light([-0.3, -0.75, 0.6]); RIMMIX[0] = '#8ab0ff'
+    BL = ['#04050c', '#070a16', '#0b1020', '#10182e', '#16223e', '#1e2e52', '#283c66', '#34507e', '#466a98', '#6488b4', '#90b0d0', '#d0e0f0']
+    SM = ['#06080e', '#0c1018', '#141a26', '#1e2636', '#2a3448', '#3a465c', '#4e5c74']
+    o = storm_bg(BL, SM, '#8ab0ff', '#e8f4ff', '#4a7ad0')
+    # extra lightning bolts (cold)
+    li = Obj()
+    for start, steps, seed in (((80, 6), 9, 7), ((12, 4), 8, 3)):
+        r2 = np.random.RandomState(seed); x0, y0 = start; pts = [(x0, y0)]
+        for _ in range(steps):
+            x0 += r2.randint(-3, 4); y0 += r2.randint(2, 5); pts.append((x0, y0))
+        core = mline(pts); li.fill(ndimage.binary_dilation(core) & ~core, '#3a6ad0'); li.fill(core, '#e8f4ff')
+    o.put(li)
+    moon(o, 48, 40, 30, ('#1a2440', '#3a4a70', '#7a8ab0', '#c8d4f0'))
+    glow_add(o, 48, 40, 46, '#90b0e0', .25)
+    OW = ramp('#0a0608', '#f4e0b4', 10, '#7a5636')
+    fe = feathers_tex(None, 4, 3)
+    # spread wings behind
+    w = Obj()
+    for sg in (-1, 1):
+        root = (48 + sg * 24, 92)
+        tips = [(48 + sg * 44, 40), (48 + sg * 46, 58), (48 + sg * 46, 76), (48 + sg * 46, 94), (48 + sg * 44, 112), (48 + sg * 42, 128), (48 + sg * 36, 142), (48 + sg * 28, 146)]
+        for k, tip in enumerate(tips):
+            pts, nrm = leaf_poly(root, tip, 6.5 - k * .3, sg * 3)
+            m = mpoly(pts) & ~w.mask()
+            w.tone(m, OW, t_pillow(m, 2.5) * .75 + .1 * (k % 2), tex=.15)
+            w.fill(m & ~ndimage.binary_erosion(m), OW[0])
+            w.fill(m & (np.hypot(XX - root[0], YY - root[1]) > np.hypot(tip[0] - root[0], tip[1] - root[1]) * .78), OW[7])
+            w.fill(mline([root, tip]) & m, OW[1])
+            # barring stripes on primaries
+            d = np.hypot(XX - root[0], YY - root[1])
+            w.fill(m & ((d % 7) < 1.2) & (d > 30), OW[2])
+        cov = mpoly([(48 + sg * 16, 118), (48 + sg * 22, 80), (48 + sg * 36, 66), (48 + sg * 44, 84), (48 + sg * 40, 110), (48 + sg * 28, 124)])
+        w.tone(cov, OW, t_pillow(cov, 5) * .7 - .1 * fe, tex=.15)
+        for k in range(5):
+            y = 80 + k * 8
+            w.fill(mline([(48 + sg * 24, y + 8), (48 + sg * 40, y)]) & cov, OW[1])
+    w.rim('#8ab0ff', .75, 'tl' if True else 'tr')
+    w.rim('#4a7ad0', .5, 'tr')
+    w.outline('#020206')
+    o.put(w)
+    b = Obj()
+    body = mpoly([(22, 144), (22, 112), (30, 98), (66, 98), (74, 112), (74, 144)])
+    b.tone(body, OW, t_pillow(body, 12) * .7 - .14 * fe, tex=.1)
+    chest = mpoly([(28, 104), (68, 104), (72, 144), (24, 144)])
+    b.tone(chest, OW, t_pillow(chest, 8) * .8 + .05)
+    for y in range(108, 144, 4):
+        for x in range(26 + (y % 8), 72, 7):
+            if chest[y, x]:
+                b.pts([(x, y), (x + 1, y + 1), (x + 2, y)], OW[1])
+    head = mpoly([(48, 24), (64, 28), (78, 38), (84, 58), (80, 80), (70, 96), (48, 104), (26, 96), (16, 80), (12, 58), (18, 38), (32, 28)])
+    b.tone(head, OW, t_sphere(42, 40, 50, 56) * .85 - .14 * fe, tex=.1)
+    for pts in ([(18, 40), (2, 0), (9, 0), (24, 22), (32, 28)], [(78, 40), (94, 0), (87, 0), (72, 22), (64, 28)]):
+        m = mpoly(pts); b.tone(m, OW, t_pillow(m, 4) * .7 - .12 * fe)
+    disc = mpoly([(48, 44), (62, 34), (80, 40), (82, 58), (72, 80), (58, 90), (48, 94), (38, 90), (24, 80), (14, 58), (16, 40), (34, 34)])
+    b.tone(disc, OW, t_pillow(disc, 8) * .6 + .3, tex=.1)
+    ring = ndimage.binary_dilation(disc, iterations=3) & ~disc & head
+    b.fill(ring, OW[0]); b.fill(ring & (YY < 60) & ((XX + YY) % 3 == 0), OW[2])
+    for ex in (31, 65):
+        ang = np.arctan2(YY - 60, XX - ex); d = np.hypot(XX - ex, YY - 60)
+        b.fill(disc & ((ang * 11) % 1 < .14) & (d > 15) & (d < 30) & (np.sign(XX - 48) == np.sign(ex - 48)), OW[4])
+    # heavy V brows overhanging the eyes
+    for sg in (-1, 1):
+        br = mpoly([(48, 64), (48 + sg * 4, 52), (48 + sg * 20, 40), (48 + sg * 36, 36), (48 + sg * 34, 44), (48 + sg * 14, 56)])
+        b.tone(br, OW, t_pillow(br, 3) * .7 + .05 - .1 * fe)
+        b.fill(br & ~ndimage.binary_erosion(br) & (YY > 46), OW[0])
+    ER = ramp('#4a0a04', '#fffbe0', 8, '#ff9010')
+    for ex in (31, 65):
+        sg = 1 if ex < 48 else -1
+        b.fill(mcircle(ex, 61, 13.5) & ~mpoly([(ex - 15, 40), (ex + 15, 40), (ex + 15, 53 + 15 * .75 * sg), (ex - 15, 53 - 15 * .75 * sg)], smooth=False), '#030206')
+        e = mcircle(ex, 61, 11.5) & (YY > 55 + .75 * (XX - ex) * sg)
+        b.tone(e, ER, .3 + t_radial(ex + sg * 1.5, 63, 12) * 1.0, tex=0)
+        b.fill(np.abs(np.hypot(XX - ex - sg * 1.5, YY - 62) - 8.5) < .6 & e if False else (np.abs(np.hypot(XX - ex - sg * 1.5, YY - 62) - 8.5) < .6) & e, ER[3])
+        for a_ in np.linspace(0, 2 * np.pi, 16, endpoint=False):
+            b.fill(mline([(ex + sg * 1.5 + 5.5 * np.cos(a_), 62 + 5.5 * np.sin(a_)), (ex + sg * 1.5 + 9.5 * np.cos(a_), 62 + 9.5 * np.sin(a_))]) & e, ER[6])
+        b.fill(mcircle(ex + sg * 1.5, 62, 4.6) & e, '#020104')
+        b.fill(mcircle(ex - 2, 57, 1.5) & e, '#ffffff')
+    beak = mpoly([(43, 66), (53, 66), (52, 78), (48, 90), (44, 78)])
+    b.tone(beak, ramp('#100804', '#e0c070', 7, '#5a4018'), t_pillow(beak, 3) * .9)
+    b.fill(mline([(48, 68), (48, 88)]), '#2a1a08')
+    b.pts([(46, 69), (46, 70)], '#fff0c0')
+    # talons clutching a skull at the bottom
+    sk = mpoly([(36, 130), (40, 122), (48, 119), (56, 122), (60, 130), (58, 140), (38, 140)])
+    b.tone(sk, 'bone', t_sphere(46, 124, 14, 12) * .85)
+    for ex in (43, 53):
+        b.fill(mell(ex - 3, 128, ex + 3, 134), '#0a0606')
+    b.fill(mpoly([(48, 134), (46, 138), (50, 138)], smooth=False), '#0a0606')
+    for x0, sg in ((34, -1), (62, 1)):
+        for k in range(3):
+            tl = bezier((x0 + sg * k * 2, 120 + k * 3), (x0 - sg * (4 - k), 128 + k * 3), (x0 - sg * (2 - k * 2), 136 + k * 2), 10)
+            b.stroke(tl, 2.6, .6, '#c8c0a8')
+    b.rim('#8ab0ff', .8, 'tl')
+    b.rim('#4a7ad0', .5, 'tr')
+    b.outline('#020206')
+    o.put(b)
+    for ex in (31, 65):
+        glow_add(o, ex, 62, 20, '#ff9a30', .18)
+    return finish(o, '#8ab0ff', 9, 18)
+
+
+# =============================================================== 18 KNIGHT – epic
+def card_knight():
+    cam_id(); light([-0.35, 0.5, 0.79]); RIMMIX[0] = '#ff5a3c'   # fire underlight like the dragon
+    import card_dragon as cd
+    o = cd.background()
+    # burning ruins silhouette & flames
+    rn = mpoly([(0, 144), (0, 96), (6, 96), (6, 84), (12, 84), (12, 92), (18, 70), (24, 92), (30, 92), (30, 104), (66, 104), (66, 88), (72, 88), (72, 66), (78, 60), (84, 66), (84, 80), (90, 80), (90, 72), (96, 72), (96, 144)], smooth=False)
+    o.fill(rn, '#120608')
+    for x, h in ((6, 14), (20, 22), (74, 26), (90, 16), (40, 10), (56, 12)):
+        f = Obj(); flame(f, x, 106 if 30 < x < 66 else 96, h, 3.5, ramp('#5a0a04', '#fff0a0', 7, '#ff6a10'), lean=2); o.put(f)
+    glow_add(o, 48, 120, 60, '#ff6a20', .35)
+    K = Obj()
+    DS = ramp('#040306', '#dfe0f0', 10, '#4a4658')
+    # pauldrons
+    for sg in (-1, 1):
+        for k in range(3):
+            pm = mpoly([(48 + sg * 20, 112 + k * 8), (48 + sg * 40, 106 + k * 8), (48 + sg * 54, 118 + k * 8), (48 + sg * 52, 132 + k * 8), (48 + sg * 24, 128 + k * 8)])
+            K.tone(pm, DS, t_sphere(48 + sg * 34, 120 + k * 8, 24, 12) * .75 + .05 - .05 * k)
+            K.fill(pm & ~ndimage.binary_erosion(pm) & (YY > 118 + k * 8), R['gold'][2])
+        sp = mpoly([(48 + sg * 38, 108), (48 + sg * 50, 90), (48 + sg * 44, 110)], smooth=False)
+        K.tone(sp, DS, t_pillow(sp, 1.5) * .7 + .1)
+    gor = mpoly([(26, 108), (70, 108), (76, 144), (20, 144)], smooth=False)
+    K.tone(gor, DS, t_cylv(48, 28) * .75)
+    for y in (116, 126, 136):
+        K.fill(mline([(22, y), (74, y)]) & gor, DS[1]); K.fill(mline([(22, y + 1), (74, y + 1)]) & gor, DS[6])
+    # horns
+    HN = ramp('#0a0604', '#f0e0c0', 8, '#6a5440')
+    for sg in (-1, 1):
+        pts_o = cubic((48 + sg * 30, 44), (48 + sg * 54, 40), (48 + sg * 52, 10), (48 + sg * 40, 0), 30)
+        hm = Obj()
+        for i, (x, y) in enumerate(pts_o):
+            r_ = 7.5 * (1 - i / 30) ** .8 + .6
+            hm.fill(mcircle(x, y, r_), '#000000')
+        hmask = hm.mask()
+        d = np.zeros((H, W))
+        K.tone(hmask, HN, t_pillow(hmask, 3) * .8 + .2, tex=.1)
+        for i in range(2, 26, 3):
+            x, y = pts_o[i]; r_ = 7.5 * (1 - i / 30) ** .8 + .6
+            K.fill(mline([(x - r_, y + 1), (x + r_, y - 1)]) & hmask, HN[1])
+    # torn burning plume
+    pl = Obj()
+    plume = mpoly(bezier((48, 20), (40, -4), (20, 0), 14) + [(24, 6), (18, 8), (26, 12), (22, 16)] + bezier((30, 16), (40, 14), (52, 26), 10))
+    pl.tone(plume, ramp('#3a0404', '#ffd070', 7, '#d02a14'), t_pillow(plume, 3) + .2, tex=.1)
+    pl.outline(); K.put(pl)
+    # helm
+    helm = mpoly([(16, 108), (13, 60), (15, 40), (22, 28), (34, 21), (48, 19), (62, 21), (74, 28), (81, 40), (83, 60), (80, 108), (48, 115)], smooth=False)
+    K.tone(helm, DS, np.clip(t_cylv(42, 40) * .6 + t_sphere(42, 70, 40, 60) * .4, 0, 1) * .85 - .04, tex=.04)
+    K.fill(mline([(48, 20), (48, 114)]) & helm, DS[8]); K.fill(mline([(49, 20), (49, 114)]) & helm, DS[1])
+    band = mpoly([(14, 54), (48, 58), (82, 54), (82, 60), (48, 64), (14, 60)], smooth=False) & helm
+    K.tone(band, 'gold', t_cylh(59, 4) * .85)
+    for x in range(20, 80, 8):
+        K.fill(mcircle(x, 57 + (2 if abs(x - 48) < 20 else 0), .9), R['gold'][4])
+    # angry visor: slit angled down to the centre
+    slit = mpoly([(16, 64), (44, 72), (52, 72), (80, 64), (80, 70), (52, 78), (44, 78), (16, 70)], smooth=False) & helm
+    K.fill(slit, '#020104')
+    for ex, sg in ((32, 1), (64, -1)):
+        e = mpoly([(ex - 8, 69 - sg * 2.5), (ex + 8, 69 + sg * 2.5), (ex + 6, 73 + sg * 2), (ex - 6, 72 - sg * 2)], smooth=False)
+        K.fill(e & slit, '#ff3a14'); K.fill(mell(ex - 3, 70, ex + 3, 73) & slit, '#ffd060'); K.fill(mrect(ex - 1, 71, ex + 1, 72) & slit, '#ffffff')
+    K.fill(mline([(16, 71), (44, 79), (52, 79), (80, 71)]) & helm, DS[7])
+    for sg in (-1, 1):
+        for r_, y in enumerate(range(86, 106, 5)):
+            for c_ in range(3):
+                x = 48 + sg * (8 + c_ * 5 + r_)
+                K.fill(mrect(x, y, x + 1, y + 1), '#030206'); K.px(x + 1, y + 2, '#ff7a3a')
+    for pts in ([(24, 40), (30, 46)], [(66, 32), (62, 40), (64, 44)], [(70, 92), (76, 98)], [(22, 86), (26, 96)], [(56, 26), (54, 34)]):
+        K.fill(mline(pts) & helm, DS[1]); K.fill(mline([(x + 1, y) for x, y in pts]) & helm, DS[8])
+    # blood / soot splatter
+    rng = np.random.RandomState(18)
+    for _ in range(7):
+        x, y = rng.uniform(20, 76), rng.uniform(26, 108)
+        K.fill(mcircle(x, y, rng.uniform(.8, 2)) & helm, '#4a0a0c')
+    K.fill(helm & ~ndimage.binary_erosion(helm, iterations=2) & (YY > 96), R['gold'][1])
+    em = mpoly([(42, 32), (54, 32), (55, 44), (48, 50), (41, 44)])
+    K.tone(em, 'gold', t_pillow(em, 2) * .9)
+    K.fill(mpoly([(45, 35), (51, 35), (50, 43), (48, 45), (46, 43)]), R['blood'][2])
+    glow_add(K, 48, 130, 70, '#ff6a30', .35, within=K.mask())
+    K.rim('#ff5a3c', .7, 'b')
+    K.rim('#c0c8f0', .45, 'tl')
+    K.outline('#020104')
+    o.put(K)
+    for ex in (32, 64):
+        glow_add(o, ex, 71, 14, '#ff5a20', .25)
+    return finish(o, '#ff8a40', 18, 26)
 
 
 if __name__ == '__main__':
