@@ -582,34 +582,38 @@ def card_scales():
     s.tone(mrect(45, 30, 51, 104), G, t_cylv(48, 4))
     for y in (56, 80):
         s.tone(mell(42, y - 3, 54, y + 3), G, t_sphere(47, y - 1, 6, 3.5))
-    beam = cubic((10, 36), (28, 24), (68, 24), (86, 36), 50)
+    LX, LY, RX, RY = 22, 40, 74, 32          # tilted: potion side heavier
+    beam = cubic((LX, LY), (34, 26), (62, 22), (RX, RY), 50)
     s.stroke(beam, 4, 4, G[5])
-    bm = s.mask() & (YY < 40)
+    bm = s.mask() & (YY < 44)
     s.tone(bm, G, t_pillow(bm, 2))
     s.facets((48, 20), [(48, 6), (52, 18), (48, 30), (44, 18)], G)
     s.tone(mcircle(48, 26, 3.5), G, t_sphere(47, 25, 3.8))
     s.fill(mcircle(48, 26, 1.6), R['red'][3]); s.px(47, 25, '#ffffff')
-    for x in (10, 86):
-        s.tone(mcircle(x, 37, 2.6), G, t_sphere(x - .5, 36.5, 2.8))
+    PL = {LX: LY + 32, RX: RY + 32}
+    for x, y in ((LX, LY), (RX, RY)):
+        s.tone(mcircle(x, y + 1, 2.6), G, t_sphere(x - .5, y + .5, 2.8))
         for dx in (-9, 0, 9):
-            s.fill(mline([(x, 39), (x + dx, 66)]), G[3] if dx <= 0 else G[2])
-    for x0 in (0, 76):
-        pan = mpoly([(x0, 66), (x0 + 20, 66), (x0 + 17, 73), (x0 + 3, 73)])
+            s.fill(mline([(x, y + 3), (x + dx, PL[x])]), G[3] if dx <= 0 else G[2])
+        py = PL[x]
+        pan = mpoly([(x - 11, py), (x + 11, py), (x + 8, py + 7), (x - 8, py + 7)])
         s.tone(pan, G, t_pillow(pan, 3))
-        s.fill(mrect(x0, 66, x0 + 20, 66), G[7])
+        s.fill(mrect(x - 11, py, x + 11, py), G[7])
     # left pan: glowing potion
     p = Obj()
-    bot = mpoly([(7, 50), (13, 50), (18, 58), (16, 66), (4, 66), (2, 58)])
+    py = PL[LX]; cx = LX
+    bot = mpoly([(cx - 3, py - 16), (cx + 3, py - 16), (cx + 8, py - 8), (cx + 6, py), (cx - 6, py), (cx - 8, py - 8)])
     p.tone(bot, R['purple'] + ['#ffffff'], t_pillow(bot, 4) + .15)
-    p.fill(bot & (YY < 56), '#9aa0c8'); p.fill(bot & (YY == 56), R['purple'][4])
-    p.tone(mrect(8, 44, 12, 50), 'white', t_cylv(10, 3) * .9)
-    p.tone(mrect(8, 41, 12, 43), 'wood', t_cylv(10, 3))
-    p.px(5, 58, '#ffffff'); p.px(6, 60, '#ffffff'); p.px(13, 62, R['purple'][4])
+    p.fill(bot & (YY < py - 10), '#9aa0c8'); p.fill(bot & (YY == py - 10), R['purple'][4])
+    p.tone(mrect(cx - 2, py - 22, cx + 2, py - 16), 'white', t_cylv(cx, 3) * .9)
+    p.tone(mrect(cx - 2, py - 25, cx + 2, py - 23), 'wood', t_cylv(cx, 3))
+    p.px(cx - 5, py - 8, '#ffffff'); p.px(cx - 4, py - 6, '#ffffff'); p.px(cx + 3, py - 4, R['purple'][4])
     p.outline()
-    glow_add(o, 10, 58, 16, '#b060e0', .35)
+    glow_add(o, cx, py - 8, 16, '#b060e0', .35)
     # right pan: coins
-    for k, (x, y) in enumerate(((80, 64), (86, 64), (92, 64), (83, 61), (89, 61), (86, 58))):
-        coin3d(p, x, y, 6)
+    py = PL[RX]
+    for k, (dx, dy) in enumerate(((-6, -2), (0, -2), (6, -2), (-3, -5), (3, -5), (0, -8))):
+        coin3d(p, RX + dx, py + dy, 6)
     p.outline()
     s.rim('#ffe0a0', .4, 'r')
     s.outline()
