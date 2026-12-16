@@ -5,7 +5,36 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 S = 64
-YY, XX = np.mgrid[0:S, 0:S]
+PY, PX = np.mgrid[0:S, 0:S]
+YY = PY.astype(float); XX = PX.astype(float)
+YI = PY.copy(); XI = PX.copy()
+Z = [1.0]
+NOISE = [np.zeros((S, S))]
+
+
+def set_zoom(z, seed=0):
+    Z[0] = z
+    XX[...] = (PX + .5 - 32) / z + 32 - .5
+    YY[...] = (PY + .5 - 32) / z + 32 - .5
+    XI[...] = np.floor(XX + .5); YI[...] = np.floor(YY + .5)
+    rng = np.random.RandomState(seed + 99)
+    n = ndimage.gaussian_filter(rng.randn(S, S), 0.9)
+    NOISE[0] = n / (np.abs(n).max() + 1e-6)
+
+
+def T(v):
+    return (v + .5 - 32) * Z[0] + 32 - .5
+
+
+def chaikin(pts, it=2):
+    for _ in range(it):
+        out = []
+        n = len(pts)
+        for i in range(n):
+            (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % n]
+            out += [(.75 * x0 + .25 * x1, .75 * y0 + .25 * y1), (.25 * x0 + .75 * x1, .25 * y0 + .75 * y1)]
+        pts = out
+    return pts
 LIGHT = np.array([-0.55, -0.68, 0.48]); LIGHT /= np.linalg.norm(LIGHT)
 OUT = '#120b18'
 
@@ -49,20 +78,26 @@ def _im():
     return Image.new('L', (S, S), 0)
 
 
-def mpoly(pts):
-    im = _im(); ImageDraw.Draw(im).polygon([tuple(p) for p in pts], fill=1); return np.array(im) > 0
+def mpoly(pts, smooth=None):
+    pts = [tuple(p) for p in pts]
+    if smooth is None:
+        smooth = len(pts) >= 5 and len(pts) < 24
+    if smooth:
+        pts = chaikin(pts, 2)
+    im = _im(); ImageDraw.Draw(im).polygon([(T(x), T(y)) for x, y in pts], fill=1); return np.array(im) > 0
 
 
 def mell(x0, y0, x1, y1):
-    im = _im(); ImageDraw.Draw(im).ellipse([x0, y0, x1, y1], fill=1); return np.array(im) > 0
+    im = _im(); ImageDraw.Draw(im).ellipse([T(x0), T(y0), T(x1), T(y1)], fill=1); return np.array(im) > 0
 
 
 def mrect(x0, y0, x1, y1):
-    m = np.zeros((S, S), bool); m[max(0, y0):y1 + 1, max(0, x0):x1 + 1] = True; return m
+    cx, cy = XX + .5, YY + .5
+    return (cx > x0) & (cx < x1 + 1) & (cy > y0) & (cy < y1 + 1)
 
 
 def mline(pts, w=1):
-    im = _im(); ImageDraw.Draw(im).line([tuple(p) for p in pts], fill=1, width=w); return np.array(im) > 0
+    im = _im(); ImageDraw.Draw(im).line([(T(x), T(y)) for x, y in pts], fill=1, width=max(1, int(round(w * Z[0])) if w > 1 else 1)); return np.array(im) > 0
 
 
 def mcircle(cx, cy, r):
@@ -72,8 +107,7 @@ def mcircle(cx, cy, r):
 # ---------- shading fields (return t in 0..1 over the whole grid) ----------
 def lit(nx, ny, nz, amb=None):
     d = nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]
-    idx = np.select([d < -0.12, d < 0.3, d < 0.8], [1, 2, 3], 4)
-    return (idx + 0.5) / 5.0
+    return 0.12 + 0.82 * np.clip(d * .5 + .5, 0, 1) ** 1.15
 
 
 def t_sphere(cx, cy, rx, ry=None, amb=0.16):
@@ -95,6 +129,7 @@ def t_cylh(cy, ry, amb=0.16):
 
 
 def t_pillow(m, r=4, amb=0.16, k=1.0):
+    r = r * Z[0]
     d = ndimage.distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1]
     h = 1 - (1 - np.clip(d / r, 0, 1)) ** 2
     gy, gx = np.gradient(h * r * k)
@@ -127,18 +162,24 @@ class Obj:
     def fill(self, m, c):
         self.a[m] = C(c); return self
 
-    def tone(self, m, ramp, t, lo=0, hi=None):
+    def tone(self, m, ramp, t, lo=0, hi=None, tex=0.1):
         ramp = R[ramp] if isinstance(ramp, str) else ramp
+        if len(ramp) == 5:
+            N = 8; ramp = [mix(ramp[int(min(3, np.floor(f)))], ramp[int(min(4, np.floor(f) + 1))], f - min(3, np.floor(f))) for f in np.linspace(0, 4, N)]
+            lo = int(round(lo * 7 / 4)); hi = None if hi is None else int(round(hi * 7 / 4))
         hi = len(ramp) - 1 if hi is None else hi
         cols = np.array([C(c) for c in ramp])
-        idx = np.clip(np.floor(np.asarray(t, float) * len(ramp)).astype(int), lo, hi)
+        tt = np.asarray(t, float) + NOISE[0] * tex
+        idx = np.clip(np.floor(tt * len(ramp)).astype(int), lo, hi)
         if idx.ndim == 0:
             self.a[m] = cols[int(idx)]
         else:
             self.a[m] = cols[idx[m]]
         return self
 
-    def px(self, x, y, c):
+    def px(self, x, y, c, raw=False):
+        if not raw:
+            x, y = int(round(T(x))), int(round(T(y)))
         if 0 <= x < S and 0 <= y < S:
             self.a[y, x] = C(c)
         return self
@@ -171,11 +212,12 @@ class Obj:
             self.a[o] = C(col); return self
         src = self.a.copy()
         dark = np.array([7, 4, 12], float)
-        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        for dy, dx in ((1, 0), (0, 1), (-1, 0), (0, -1)):
             sh = np.roll(np.roll(src, dy, 0), dx, 1)
             shm = np.roll(np.roll(m, dy, 0), dx, 1)
             sel = o & shm & (self.a[..., 3] == 0)
-            c = sh[..., :3].astype(float) * (1 - k) + dark * k
+            kk = k * 0.62 if (dy == -1 or dx == -1) else k
+            c = sh[..., :3].astype(float) * (1 - kk) + dark * kk
             self.a[sel, :3] = c[sel].astype(np.uint8); self.a[sel, 3] = 255
         return self
 
@@ -186,7 +228,7 @@ class Obj:
         if 'l' in dirs: e[:, 1:] |= m[:, 1:] & ~m[:, :-1]
         if 't' in dirs: e[1:, :] |= m[1:, :] & ~m[:-1, :]
         if within is not None: e &= within
-        c = C(col)[:3].astype(float)
+        c = (C(col)[:3].astype(float) + C('#ff5a3c')[:3].astype(float)) / 2
         self.a[e, :3] = (self.a[e, :3].astype(float) * (1 - k) + c * k).astype(np.uint8)
         return self
 
@@ -230,12 +272,13 @@ def sparkle(o, x, y, size=2, c1='#fff6c0', c2='#f4c63c'):
 
 
 def text(o, x, y, s, col, font):
+    x, y = int(round(T(x))), int(round(T(y)))
     for ch in s:
         g = font[ch]
         for j, row in enumerate(g):
             for i, v in enumerate(row):
                 if v == 'X':
-                    o.px(x + i, y + j, col)
+                    o.px(x + i, y + j, col, raw=True)
         x += len(g[0]) + 1
     return x
 
@@ -267,37 +310,51 @@ def leaf_poly(base, tip, w, bend=0.0, n=16):
 
 
 # ---------- card ----------
+BG = ['#12040a', '#1c060e', '#2a0a14', '#3c0e1a', '#521420', '#6c1c26', '#8a282a', '#ac3a2e']
+
+
 def card(accent, center=(32, 32), seed=0):
     o = Obj()
-    base = '#0f0d17'
-    o.fill(mrect(0, 0, 63, 63), base)
-    cx, cy = center
-    ang = np.arctan2(YY + .5 - cy, XX + .5 - cx); dist = np.hypot(XX + .5 - cx, YY + .5 - cy)
-    wob = 1 + 0.12 * np.sin(5 * ang + 1.3 + seed) + 0.07 * np.sin(11 * ang + 0.4 + seed * 2)
-    vd = np.hypot(XX - 31.5, YY - 31.5)
-    o.fill(vd > 34, '#0a0910')
-    for r, k in ((28, .07), (22, .13), (16, .21), (10, .3)):
-        o.fill(dist <= r * wob, mix(base, accent, k))
-    rng = np.random.RandomState(seed + 7)
-    for _ in range(7):
-        x, y = rng.randint(6, 58), rng.randint(6, 58)
-        if abs(x - cx) + abs(y - cy) > 22:
-            o.px(x, y, mix(accent, '#ffffff', .25) if rng.rand() < .4 else mix(base, accent, .55))
-    # iron frame
-    o.fill(~mrect(3, 3, 60, 60), '#221e2c')
-    o.fill(mrect(1, 1, 62, 1) | mrect(1, 1, 1, 62), '#3e3850')
-    o.fill(mrect(1, 62, 62, 62) | mrect(62, 1, 62, 62), '#141119')
-    o.fill(mrect(2, 2, 61, 2) | mrect(2, 2, 2, 61), '#2e2a3c')
-    o.fill(~mrect(1, 1, 62, 62), '#07060b')
-    o.fill(mrect(3, 3, 60, 60) & ~mrect(4, 4, 59, 59), '#07060b')
+    y, x = PY + .5, PX + .5
+    cx, cy = 32 + 4 * math.sin(seed * 1.7), 30 + 3 * math.cos(seed * 2.3)
+    ph = seed * 0.9
+    u = x * 0.06 + 2.2 * np.sin(y * 0.06 + ph) + 1.1 * np.sin(x * 0.045 - y * 0.05 + ph * 2)
+    wave = np.sin(u * 2.0 + 0.8 * np.sin(y * 0.12 + ph))
+    r = np.hypot(x - cx, y - cy)
+    glow = np.clip(1 - r / 34, 0, 1) ** 1.3
+    rng = np.random.RandomState(seed + 5)
+    n = ndimage.gaussian_filter(rng.randn(S, S), 1.0); n /= np.abs(n).max()
+    t = 0.1 + 0.55 * glow + 0.22 * wave + 0.05 * n
+    idx = np.clip((t * len(BG)).astype(int), 0, len(BG) - 1)
+    cols = np.array([C(c) for c in BG])
+    o.a[...] = cols[idx]
+    streak = (wave > 0.93) & (glow > 0.25)
+    o.a[streak] = C('#c8503a')
+    o.a[(wave > 0.93) & (glow > 0.55)] = C('#e8744a')
+    for _ in range(14):
+        px, py = rng.randint(5, 59), rng.randint(5, 59)
+        o.a[py, px] = C('#ffb070' if rng.rand() < .4 else '#d0503a')
+    return o
+
+
+def frame(o):
+    f = np.zeros((S, S, 4), np.uint8)
+    def F(m, c):
+        f[m] = C(c)
+    R0 = lambda x0, y0, x1, y1: (PX >= x0) & (PX <= x1) & (PY >= y0) & (PY <= y1)
+    F(~R0(3, 3, 60, 60), '#221a22')
+    F(R0(1, 1, 62, 1) | R0(1, 1, 1, 62), '#40323e')
+    F(R0(1, 62, 62, 62) | R0(62, 1, 62, 62), '#140e14')
+    F(R0(2, 2, 61, 2) | R0(2, 2, 2, 61), '#2e2430')
+    F(~R0(1, 1, 62, 62), '#07050a')
+    F(R0(3, 3, 60, 60) & ~R0(4, 4, 59, 59), '#07050a')
     for x, y in ((0, 0), (63, 0), (0, 63), (63, 63)):
-        o.a[y, x] = 0
-    # bronze corner brackets
-    orn = np.zeros((S, S, 4), np.uint8)
+        f[y, x] = 0
     br = [((1, 1), '#8a7048'), ((2, 1), '#6a5434'), ((3, 1), '#6a5434'), ((4, 1), '#4a3a26'), ((5, 1), '#4a3a26'),
           ((1, 2), '#6a5434'), ((1, 3), '#6a5434'), ((1, 4), '#4a3a26'), ((1, 5), '#4a3a26'),
           ((2, 2), '#b0925c'), ((3, 3), '#6a5434'), ((4, 4), '#4a3a26'), ((6, 1), '#2e2418'), ((1, 6), '#2e2418'),
           ((2, 3), '#4a3a26'), ((3, 2), '#4a3a26'), ((5, 5), '#2e2418')]
+    orn = np.zeros((S, S, 4), np.uint8)
     for (x, y), c in br:
         orn[y, x] = C(c)
     for fx in (False, True):
@@ -306,7 +363,12 @@ def card(accent, center=(32, 32), seed=0):
             if fx: a = a[:, ::-1]
             if fy: a = a[::-1, :]
             m = a[..., 3] > 0
-            o.a[m] = a[m]
+            f[m] = a[m]
+    m = f[..., 3] > 0
+    o.a[m] = f[m]
+    o.a[f[..., 3] == 0] = o.a[f[..., 3] == 0]
+    for x, y in ((0, 0), (63, 0), (0, 63), (63, 63)):
+        o.a[y, x] = 0
     return o
 
 

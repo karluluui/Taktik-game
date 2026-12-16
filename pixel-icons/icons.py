@@ -17,9 +17,9 @@ def lt(c, k=.3):
 def coin_flat(o, x, y, w=6):
     m = mell(x, y, x + w, y + 3)
     o.fill(m, R['gold'][3])
-    o.fill(m & (YY == y + 1) & (XX > x + 1) & (XX < x + w - 1), R['gold'][4])
-    o.fill(m & (YY == y + 3), R['gold'][1])
-    o.fill(m & (YY == y + 2) & ((XX == x) | (XX == x + w)), R['gold'][2])
+    o.fill(m & (YI == y + 1) & (XX > x + 1) & (XX < x + w - 1), R['gold'][4])
+    o.fill(m & (YI == y + 3), R['gold'][1])
+    o.fill(m & (YI == y + 2) & ((XI == x) | (XI == x + w)), R['gold'][2])
 
 
 def coin_up(o, x, y, r=3):
@@ -118,7 +118,7 @@ def i_turtle():
         o.fill(mpoly([(hx - 1.5, hy + 1), (hx, hy - 4), (hx + 1.5, hy + 1)]) & dome, R['bone'][3])
         o.px(int(hx) - 1, int(hy) - 1, R['bone'][4]); o.px(int(hx) + 1, int(hy), R['bone'][2])
     rim = mpoly([(8, 39), (52, 39), (53, 43), (7, 43)])
-    o.fill(rim, R['moss'][3]); o.fill(rim & (YY >= 42), R['moss'][2]); o.fill(rim & (YY == 39), R['moss'][4])
+    o.fill(rim, R['moss'][3]); o.fill(rim & (YY >= 42), R['moss'][2]); o.fill(rim & (YI == 39), R['moss'][4])
     for x in range(13, 51, 6):
         o.fill(mrect(x, 40, x, 43), R['moss'][1])
     o.rim(lt(A, .3), .5)
@@ -149,8 +149,8 @@ def i_mushroom():
     gills = mpoly([(11, 31), (53, 31), (46, 37), (18, 37)])
     o.fill(gills, R['paper'][1])
     for x in range(14, 52, 3):
-        o.fill(gills & (XX == x) & (YY > 32), R['paper'][0])
-    o.fill(gills & (YY == 31), R['paper'][2])
+        o.fill(gills & (XI == x) & (YY > 32), R['paper'][0])
+    o.fill(gills & (YI == 31), R['paper'][2])
     capp = bezier((7, 33), (9, 13), (30, 6), 14) + bezier((30, 6), (50, 7), (57, 31), 14)[1:] + \
         [(52, 34), (47, 31), (42, 35), (36, 32), (30, 36), (24, 32), (18, 35), (12, 32)]
     cap = mpoly(capp)
@@ -238,7 +238,7 @@ def i_wanted():
     sk.outline('#1a0e12')
     o.put(sk)
     for y, x1 in ((41, 45), (44, 40), (47, 43)):
-        o.fill(mrect(19, y, x1, y), R['paper'][1]); o.fill(mrect(19, y, x1, y) & (XX % 5 == 0), R['paper'][3])
+        o.fill(mrect(19, y, x1, y), R['paper'][1]); o.fill(mrect(19, y, x1, y) & (XI % 5 == 0), R['paper'][3])
     for x, y in ((37, 13), (38, 14), (38, 16), (39, 18), (27, 15), (26, 17)):
         o.px(x, y, R['blood'][2])
     o.fill(mcircle(38.5, 19.5, 1.3), R['blood'][3])
@@ -358,7 +358,7 @@ def i_scales():
     p = Obj()
     bot = mpoly([(9, 25), (13, 25), (17, 31), (15, 35), (7, 35), (5, 31)])
     p.tone(bot, 'purple', t_pillow(bot, 3) + .1)
-    p.fill(bot & (YY >= 31), R['purple'][3]); p.fill(bot & (YY == 31), R['purple'][4])
+    p.fill(bot & (YY >= 31), R['purple'][3]); p.fill(bot & (YI == 31), R['purple'][4])
     p.tone(mrect(10, 21, 12, 25), 'white', t_cylv(11, 2) * .9)
     p.tone(mrect(10, 19, 12, 20), 'wood', t_cylv(11, 2))
     p.px(7, 30, '#ffffff'); p.px(12, 33, '#ffffff')
