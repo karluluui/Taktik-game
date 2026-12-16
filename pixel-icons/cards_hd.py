@@ -165,89 +165,98 @@ def voronoi(seeds):
     return np.argmin(d, 0), ds[0], ds[1] - ds[0]
 
 
-# =============================================================== 2 TURTLE
+# =============================================================== 2 TURTLE (close-up, looking at you)
 def card_turtle():
-    cam_id(); light([-0.55, -0.6, 0.58]); RIMMIX[0] = '#a0e0b0'
+    cam_id(); light([-0.5, -0.6, 0.62]); RIMMIX[0] = '#a0e0b0'
     o = Obj()
-    sky(o, ramp('#050c0c', '#d0f0c0', 11, '#1c4a40'), (56, 46), 2, .1, 60)
-    trees(o, [(10, 74, 12), (88, 66, 14), (74, 80, 8), (22, 82, 7)], '#0c2420', 4)
-    trees(o, [(4, 88, 10), (94, 86, 12)], '#071410', 5)
-    # fog bands
-    for y, k in ((84, .25), (92, .35), (98, .2)):
-        band = (YY > y + 2 * np.sin(XX * .12 + y)) & (YY < y + 8)
-        a = o.a[..., :3].astype(float); a[band] = a[band] * (1 - k) + C('#8ac0a8')[:3] * k; o.a[..., :3] = a.astype(np.uint8)
-    water = YY >= 100
-    o.tone(water, ramp('#061412', '#5a9a8a', 7), .25 + .35 * np.clip(1 - np.abs(XX - 56) / 50, 0, 1) - .1 * np.clip((YY - 100) / 40, 0, 1), tex=.2)
+    sky(o, ramp('#050c0c', '#d0f0c0', 11, '#1c4a40'), (48, 30), 2, .1, 60)
+    trees(o, [(6, 40, 10), (90, 36, 11)], '#0c2420', 4)
+    water = YY >= 126
+    o.tone(water, ramp('#061412', '#5a9a8a', 7), .3 + .3 * np.clip(1 - np.abs(XX - 48) / 50, 0, 1), tex=.2)
     rng = np.random.RandomState(3)
-    for _ in range(22):
-        x, y, l = rng.randint(PX0, PX1), rng.randint(102, 138), rng.randint(3, 9)
+    for _ in range(14):
+        x, y, l = rng.randint(PX0, PX1), rng.randint(128, 138), rng.randint(3, 8)
         o.fill(mrect(x, y, x + l, y), '#7ab8a8' if rng.rand() < .5 else '#3a6a62')
-    # reeds + lily pads
-    for x, h, c in ((10, 26, -3), (13, 34, 2), (16, 22, 4), (84, 30, -2), (88, 22, 3), (80, 18, -4)):
-        o.stroke(bezier((x, 112), (x + c / 2, 112 - h / 2), (x + c, 112 - h), 14), 1.6, .6, '#2a5a30')
-        o.fill(mell(x + c - 1, 112 - h - 3, x + c + 1, 112 - h + 3), '#5a3a20')
-    for x, y in ((20, 130), (70, 134), (86, 120)):
-        lp = mell(x - 5, y - 2, x + 5, y + 2) & ~mpoly([(x, y), (x + 6, y - 3), (x + 6, y)], smooth=False)
-        o.tone(lp, 'green', t_pillow(lp, 2) * .8)
-    o.fill(mcircle(71, 133, 1.4), '#f0c0d8'); o.px(71, 132, '#ffffff')
-    # reflection
-    o.fill(mell(14, 104, 92, 120), '#0a1e1c')
-
+    SK = ramp('#10160c', '#d8d8a0', 9, '#5a6a34')        # skin
+    SH = ramp('#0c120a', '#c8c890', 9, '#3e4e26')        # shell
     t = Obj()
-    # far legs
-    for p in ([(70, 92), (80, 92), (82, 108), (70, 108)], [(56, 96), (64, 96), (64, 108), (56, 108)]):
-        m = mpoly(p); t.tone(m, 'moss', t_pillow(m, 3) * .6)
-    # shell
-    cut = 97 - ((XX - 54) / 40) ** 2 * 14
-    dome = mell(16, 36, 92, 124) & (YY <= cut)
-    seeds = [(54, 46), (40, 52), (68, 52), (30, 66), (54, 62), (78, 66), (42, 78), (66, 78), (24, 84), (84, 84), (54, 86)]
+    # ---- shell dome behind (front edge forms an arch over the head)
+    dome = mell(-14, 10, 110, 150) & (YY <= 92 - 0 * XX)
+    arch_in = mpoly(bezier((14, 100), (18, 52), (48, 50), 16) + bezier((48, 50), (78, 52), (82, 100), 16)[1:], smooth=False)
+    shell = dome & ~arch_in
+    seeds = [(48, 22), (26, 30), (70, 30), (10, 48), (86, 48), (36, 40), (60, 40), (4, 70), (92, 70)]
     cell, d1, gap = voronoi(seeds)
-    tt = t_sphere(50, 58, 38, 42)
-    t.tone(dome, ramp('#0e140c', '#c8c890', 8, '#4a5a2c'), tt * .95 - .15 * (gap < 1.4) + .06 * ((d1 % 3.2) < .7))
-    t.fill(dome & (gap < .9), '#141a0e')
-    # moss + tiny sapling on top
-    moss = dome & (NOISE[0] > .25) & (YY < 64)
+    tt = t_sphere(44, 60, 60, 52)
+    t.tone(shell, SH, tt * .95 - .15 * (gap < 1.6) + .07 * ((d1 % 3.4) < .8))
+    t.fill(shell & (gap < 1.0), '#0a0e08')
+    moss = shell & (NOISE[0] > .2) & (YY < 46)
     t.tone(moss, 'green', tt * .9)
-    t.stroke(bezier((52, 42), (50, 34), (54, 28), 10), 1.6, .8, R['wood'][2])
-    for lb, lt_ in (((53, 32), (46, 28)), ((53, 30), (60, 25)), ((54, 28), (52, 22))):
-        lm = mpoly(leaf_poly(lb, lt_, 2.2)[0]); t.tone(lm, 'green', t_pillow(lm, 1.5) + .1)
-    # marginal scutes rim
-    rim = mell(13, 30, 95, 130) & (YY >= cut - 7) & (YY <= cut + 1)
-    t.tone(rim, ramp('#1a1a0c', '#a8a070', 7), np.clip(.75 - (YY - cut + 7) / 12, .1, 1), tex=.12)
-    for x in range(18, 92, 7):
-        t.fill(mline([(x, 80), (x + (x - 54) * .1, 100)]) & rim, '#1a160a')
-    t.fill(rim & ~np.roll(rim, 1, 0), '#d8d098')
-    # front leg
-    leg = mpoly([(34, 92), (48, 92), (50, 106), (46, 112), (32, 112), (30, 104)])
-    ed, hl = scale_tex(3, 3)
-    t.tone(leg, 'moss', t_cylv(40, 11) * .8 - .15 * ed + .04 * hl)
-    for y in (97, 102, 107):
-        t.fill(mline([(31, y), (49, y - 1)]) & leg, R['moss'][0])
-    for x in (32, 37, 42, 47):
-        t.fill(mpoly([(x, 111), (x + 3, 111), (x + 1.5, 115)], smooth=False), R['bone'][3])
-    # neck + head (left front)
-    neck = mpoly([(22, 80), (36, 80), (40, 92), (30, 98), (20, 94)])
-    t.tone(neck, 'moss', t_pillow(neck, 4) - .15 * ed + .06 * hl)
-    for y in (84, 88, 92):
-        t.fill(mline([(22, y), (34, y + 1)]) & neck, R['moss'][1])
-    head = mpoly([(6, 84), (10, 76), (18, 72), (28, 73), (33, 80), (30, 88), (20, 92), (10, 92)])
-    t.tone(head, 'moss', t_pillow(head, 5) - .12 * ed + .06 * hl)
-    beak = mpoly([(5, 84), (10, 83), (14, 88), (10, 93), (6, 90)])
-    t.tone(beak, 'bone', t_pillow(beak, 2) * .85)
-    t.fill(mline([(6, 88), (14, 89), (22, 88)]), '#141a0c')
-    t.fill(mpoly([(15, 77), (21, 76), (22, 80), (16, 80)]), '#141a0c')
-    t.fill(mrect(17, 78, 19, 79), '#e8c040'); t.px(17, 78, '#fff0a0')
-    t.fill(mline([(14, 76), (22, 75)]), R['moss'][4])
-    t.fill(mline([(24, 82), (28, 86)]) | mline([(12, 81), (14, 84)]), R['moss'][1])
+    # rim of the arch (marginal scutes)
+    rim = ndimage.binary_dilation(arch_in, iterations=5) & ~arch_in & shell
+    t.tone(rim, ramp('#1a1a0c', '#d8cc90', 8), .45 + .35 * (YY < 70), tex=.12)
+    ang = np.arctan2(YY - 100, XX - 48)
+    t.fill(rim & ((ang * 9) % 1 < .12), '#1a160a')
+    # hanging moss strands
+    for x, l in ((20, 10), (24, 6), (72, 9), (77, 12), (30, 5)):
+        y0 = 60 if x < 48 else 60
+        y0 = int(np.argmax(arch_in[:, x]) if arch_in[:, x].any() else 60)
+        t.stroke([(x + math.sin(k * .7) * .6, y0 + k) for k in range(l)], 1.4, .6, R['green'][3])
+    # sapling + mushrooms on the shell
+    t.stroke(bezier((48, 14), (46, 6), (50, 2), 10), 1.6, .8, R['wood'][2])
+    for lb, lt_ in (((49, 6), (42, 2)), ((49, 5), (56, 1)), ((48, 10), (54, 8))):
+        lm = mpoly(leaf_poly(lb, lt_, 2)[0]); t.tone(lm, 'green', t_pillow(lm, 1.5) + .1)
+    # ---- front legs
+    ed, hl = scale_tex(4, 3)
+    for pts, cx in (([(4, 96), (24, 92), (30, 108), (28, 130), (2, 132)], 15), ([(92, 96), (72, 92), (66, 108), (68, 130), (94, 132)], 81)):
+        lg = mpoly(pts)
+        t.tone(lg, SK, t_cylv(cx, 15) * .85 - .18 * ed + .06 * hl)
+        for y in (104, 112, 120):
+            t.fill(mline([(cx - 12, y), (cx + 12, y + 1)]) & lg, SK[1])
+        for x in range(cx - 11, cx + 12, 6):
+            cl = mpoly([(x - 2, 129), (x + 2, 129), (x + 1, 135)], smooth=False)
+            t.tone(cl, 'bone', t_cylv(x, 2) * .8)
+    # ---- neck with folds
+    neck = mpoly([(30, 66), (66, 66), (70, 90), (64, 104), (32, 104), (26, 90)])
+    t.tone(neck, SK, t_cylv(48, 20) * .8 - .12 * ed)
+    for y in (74, 80, 86, 92, 98):
+        fold = bezier((28, y), (48, y + 5), (68, y), 20)
+        t.fill(mline(fold) & neck, SK[1]); t.fill(mline([(x, y_ - 1) for x, y_ in fold]) & neck, SK[5])
+    # ---- head (front view)
+    head = mpoly([(34, 70), (40, 63), (48, 61), (56, 63), (62, 70), (64, 82), (60, 94), (54, 104), (48, 108), (42, 104), (36, 94), (32, 82)])
+    t.tone(head, SK, t_pillow(head, 10) * .95 - .1 * ed + .05 * hl)
+    # head plates (scutes) on top
+    hs = [(48, 66), (41, 70), (55, 70), (48, 74), (38, 76), (58, 76)]
+    hc, hd1, hgap = voronoi(hs)
+    top = head & (YY < 80) & (np.abs(XX - 48) < 15)
+    t.fill(top & (hgap < .9), SK[2]); t.fill(top & (hgap >= .9) & (hgap < 1.6), SK[6])
+    # beak
+    beak = mpoly([(38, 92), (48, 94), (58, 92), (56, 100), (50, 108), (48, 110), (46, 108), (40, 100)])
+    t.tone(beak, ramp('#1a140c', '#e8dcb0', 8, '#7a6a48'), t_pillow(beak, 4) * .95)
+    t.fill(mline(bezier((38, 99), (48, 104), (58, 99), 20)), '#14100a')
+    t.fill(mline([(47, 94), (47, 108)]) & beak, ramp('#1a140c', '#e8dcb0', 8)[6])
+    t.fill(mrect(44, 90, 45, 90) | mrect(51, 90, 52, 90), '#10140a')
+    # eyes on both sides, heavy wise brows
+    for ex, sgn in ((38, -1), (58, 1)):
+        lid = mell(ex - 6, 76, ex + 6, 86)
+        t.tone(lid, SK, t_sphere(ex - 1, 79, 6.5, 5.5) * .9)
+        eye = mell(ex - 4, 79, ex + 4, 84)
+        t.tone(eye, ramp('#3a2008', '#fff0a0', 6), .35 + t_radial(ex, 81, 4) * .8, tex=0)
+        t.fill(mell(ex - 1.5, 79.5, ex + 1.5, 83.5), '#0a0806')
+        heavy = eye & (YY < 81 + .25 * sgn * (XX - ex))
+        t.tone(heavy, SK, .55)
+        t.fill(eye & ~heavy & np.roll(heavy, 1, 0), SK[1])
+        t.px(ex - 2 * sgn, 82, '#ffffff')
+        t.fill(mline([(ex - 6, 79), (ex - 2 * sgn - 1, 77), (ex + 6, 79)]) , SK[1])
+        t.fill(mline([(ex - 5, 85), (ex + 5, 85)]) & lid, SK[2])
+        t.fill(mline([(ex - 6, 78), (ex + 6, 78)]) & lid, SK[6])
     t.rim('#a0e0b0', .5, 'tr')
     t.outline()
     o.put(t)
-    for cx, w in ((40, 12), (76, 8), (60, 7)):
-        o.fill(mell(cx - w, 111, cx + w, 115) & ~mell(cx - w + 2, 112, cx + w - 2, 114) & ~t.mask(), '#8ac8b8')
-    for y in (22, 34, 48):
-        o.px(int(20 + y * .7) % 80 + 8, y, '#e0ff90')
-    return finish(o, '#a0e0b0', 2, 10)
-
+    for cx in (15, 81):
+        o.fill(mell(cx - 16, 130, cx + 16, 136) & ~mell(cx - 13, 131, cx + 13, 135) & ~t.mask(), '#8ac8b8')
+    for x, y in ((12, 60), (86, 58), (30, 20), (66, 16), (8, 92)):
+        o.px(x, y, '#e0ff90')
+    return finish(o, '#a0e0b0', 2, 8)
 
 
 # =============================================================== 3 MUSHROOM
@@ -399,6 +408,213 @@ def card_wanted():
     c.outline()
     o.put(c)
     return finish(o, '#ffc070', 5, 6)
+
+
+
+def soft_clouds(o, items, rp, rim=None, flat=.55):
+    c = Obj()
+    for cx, cy, r in items:
+        m = mell(cx - r * 1.6, cy - r, cx + r * 1.6, cy + r * flat) & ~c.mask()
+        c.tone(m, rp, t_sphere(cx - r * .4, cy - r * .5, r * 1.8, r * 1.2) + .05, tex=.12)
+    if rim:
+        c.rim(rim, .35, 'tl')
+    o.put(c)
+    return c.mask()
+
+
+def coin3d(o, x, y, w, tilt=.45, k=0):
+    h = max(2, w * tilt)
+    m = mell(x - w / 2, y - h / 2, x + w / 2, y + h / 2)
+    o.tone(m, 'gold', .62 + .2 * (YY < y) - .25 * (YY > y + h / 2 - 1.2) + k)
+    o.fill(m & ~mell(x - w / 2 + 1.2, y - h / 2 + .6, x + w / 2 - 1.2, y + h / 2 - .6) & (YY < y), R['gold'][4])
+    return m
+
+
+# =============================================================== 6 FEATHER
+def card_feather():
+    cam_id(); light([-0.4, -0.7, 0.6]); RIMMIX[0] = '#ffffff'
+    o = Obj()
+    sky(o, ramp('#0a1840', '#fff4d8', 11, '#4a80c8'), (66, 30), 6, .06, 70)
+    o.tone(mcircle(66, 30, 9), ['#ffe8a0', '#fff4c8', '#ffffff'], t_radial(66, 30, 9) + .3, tex=0)
+    rays(o, 66, 30, '#fff4d0', 9, 3, 10, 100)
+    soft_clouds(o, [(12, 60, 7), (24, 56, 6), (84, 70, 6)], ramp('#6a7aa8', '#ffffff', 7), '#fff4d0')
+    soft_clouds(o, [(8, 118, 11), (26, 124, 12), (48, 128, 13), (70, 122, 12), (90, 116, 11), (36, 136, 12), (78, 136, 11)], ramp('#4a5a8a', '#ffffff', 8), '#fff4d0')
+    for y, x0, l in ((52, 30, 18), (84, 6, 14), (92, 64, 20), (100, 20, 12)):
+        o.fill(mrect(x0, y, x0 + l, y), '#ffffff'); o.fill(mrect(x0 + l + 2, y, x0 + l + 5, y), '#c8d8f0')
+    f = Obj()
+    path = cubic((26, 126), (50, 100), (24, 60), (70, 12), 120)
+    left, right = [], []
+    for i in range(len(path) - 1):
+        t = i / (len(path) - 1)
+        (x, y), (x2, y2) = path[i], path[i + 1]
+        dx, dy = x2 - x, y2 - y; L = math.hypot(dx, dy); nx, ny = -dy / L, dx / L
+        u = max(0, (t - .14) / .86)
+        hw = 0 if t < .14 else 11.5 * math.sin(math.pi * min(1, u ** .72)) ** .85
+        left.append((x + nx * hw, y + ny * hw)); right.append((x - nx * hw * .78, y - ny * hw * .78))
+    lv = mpoly([path[0]] + left + [path[-1]] + path[::-1], smooth=False)
+    rv = mpoly([path[0]] + right + [path[-1]] + path[::-1], smooth=False)
+    W8 = ramp('#3a4a78', '#ffffff', 8, '#a8b8dc')
+    # barb field: shade bands along barbs
+    P_ = np.array(path)
+    px_, py_ = XX + .5, YY + .5
+    d2 = (px_[None] - P_[:, 0, None, None]) ** 2 + (py_[None] - P_[:, 1, None, None]) ** 2
+    idx = np.argmin(d2, 0); dist = np.sqrt(np.min(d2, 0))
+    barb = ((idx * .9 - dist * 1.3) % 4.2)
+    f.tone(rv, W8, .78 - .12 * (barb < 1.1) + .08 * (dist / 16), tex=.06)
+    barb2 = ((idx * .9 - dist * 1.3) % 4.2)
+    f.tone(lv, W8, .55 - .14 * (barb2 < 1.1) - .05 * (dist / 16), tex=.06)
+    # splits in the vane
+    for i, side in ((34, right), (56, right), (78, right), (46, left), (70, left), (92, left)):
+        x, y = side[i]; px0, py0 = path[i]
+        f.clear(mline([(x, y), (x + (px0 - x) * .45, y + (py0 - y) * .45)], 2))
+    # fluffy after-feather near the base
+    rng = np.random.RandomState(6)
+    for k in range(14):
+        i = rng.randint(14, 26); x, y = path[i]
+        a = rng.uniform(0, 2 * math.pi); l = rng.uniform(3, 7)
+        f.stroke(bezier((x, y), (x + math.cos(a) * l * .6, y + math.sin(a) * l * .6 - 1), (x + math.cos(a) * l, y + math.sin(a) * l), 8), 1.2, .4, W8[5])
+    sh = Obj(); sh.stroke(path, 2.2, .8, '#ffffff'); shm = sh.mask()
+    f.fill(shm, '#ffffff'); f.fill(shm & (np.roll(shm, -1, 1) == 0), W8[4])
+    f.fill(shm & (YY > 100), R['paper'][3])
+    f.rim('#fff4d0', .5, 'tl')
+    f.outline()
+    glow_halo(o, f.mask(), '#fff4d0')
+    o.put(f)
+    # small falling feathers
+    for (x, y, a, s_) in ((14, 30, .5, 6), (84, 96, -.7, 5), (80, 48, .9, 4)):
+        tip = (x + math.cos(a) * s_, y - math.sin(a) * s_)
+        m = mpoly(leaf_poly((x, y), tip, s_ * .3)[0]); s2 = Obj(); s2.tone(m, W8, t_pillow(m, 1.5) + .1); s2.outline(); o.put(s2)
+    return finish(o, '#ffffff', 6, 6)
+
+
+# =============================================================== 7 BAG
+def card_bag():
+    cam_id(); light([-0.6, -0.5, 0.62]); RIMMIX[0] = '#ffc070'
+    o = Obj()
+    # warm tavern backdrop: stone wall, shelf with bottles, fireplace glow
+    o.fill(mrect(0, 0, W, H), '#140a08')
+    wall = ramp('#0c0606', '#6a4232', 6)
+    rng = np.random.RandomState(7)
+    for y0 in range(0, 100, 9):
+        off = rng.randint(0, 10)
+        for x0 in range(-10 + off, W, 16):
+            m = mrect(x0 + 1, y0 + 1, x0 + 14, y0 + 7)
+            o.tone(m, wall, t_pillow(m, 2) * .6, tex=.25)
+    o.tone(mrect(0, 34, W, 37), 'wood', t_cylh(35.5, 2) * .7)
+    for x, h, c in ((14, 12, '#2a5a3a'), (22, 9, '#6a2a2a'), (30, 14, '#3a3a6a'), (70, 10, '#5a4a1a'), (80, 13, '#2a5a3a')):
+        b = mpoly([(x - 2, 34), (x - 2, 34 - h + 4), (x - 1, 34 - h + 2), (x - 1, 34 - h), (x + 1, 34 - h), (x + 1, 34 - h + 2), (x + 2, 34 - h + 4), (x + 2, 34)], smooth=False)
+        o.tone(b, [mix(c, '#000000', .5), c, mix(c, '#ffffff', .3)], t_cylv(x, 2.5) * .9, tex=0)
+        o.px(x - 1, 34 - h + 5, '#ffffff')
+    glow_add(o, 86, 70, 50, '#ff9040', .4)
+    a = o.a[..., :3].astype(float); g = np.clip(1 - np.hypot(XX - 70, YY - 70) / 90, 0, 1); a *= (.45 + .7 * g)[..., None]
+    o.a[..., :3] = np.clip(a, 0, 255).astype(np.uint8)
+    # table
+    tab = YY >= 100
+    o.tone(tab, 'wood', .35 + .35 * np.clip((YY - 100) / 40, 0, 1), tex=.2)
+    for y in (100, 112, 126):
+        o.fill(mline([(0, y), (W, y)]), R['wood'][0])
+    for x, y in ((20, 106), (64, 118), (80, 104)):
+        o.fill(mline([(x, y), (x + 8, y)]), R['wood'][1])
+    # dice
+    dm = mpoly([(76, 108), (84, 106), (88, 112), (80, 115)], smooth=False)
+    o.tone(dm, 'bone', t_pillow(dm, 2) + .05); o.px(80, 110, '#1a0a0a'); o.px(83, 109, '#1a0a0a'); o.px(81, 112, '#1a0a0a')
+    # bag
+    b = Obj()
+    body = mpoly([(36, 52), (60, 52), (70, 60), (78, 76), (78, 92), (72, 104), (56, 110), (36, 110), (22, 104), (16, 90), (18, 74), (26, 60)])
+    ed, hl = scale_tex(2, 2)
+    b.tone(body, ramp('#1a0c08', '#e0a868', 9, '#7a4628'), t_pillow(body, 12) * .95 - .06 * ed + .04 * (NOISE[0] > .4))
+    for p in (((38, 56), (28, 72), (28, 96)), ((58, 56), (70, 72), (70, 92)), ((44, 58), (40, 80), (36, 104)), ((52, 58), (58, 84), (62, 104))):
+        b.stroke(bezier(*p, 20), 1.8, .6, '#3a1e12')
+        b.stroke([(x + 1, y) for x, y in bezier(*p, 20)], 1, .3, '#c08a58')
+    for y in range(64, 106, 5):
+        b.px(48, y, '#2a160c'); b.px(48, y + 2, '#2a160c')
+    neck = mpoly([(38, 42), (58, 42), (56, 52), (40, 52)])
+    b.tone(neck, ramp('#1a0c08', '#e0a868', 9, '#7a4628'), t_cylv(48, 10))
+    flap = mpoly([(30, 30), (36, 38), (40, 28), (46, 36), (50, 26), (54, 35), (60, 27), (64, 37), (68, 31), (62, 44), (34, 44)])
+    b.tone(flap, ramp('#1a0c08', '#e0a868', 9, '#7a4628'), t_pillow(flap, 4))
+    rope = mrect(36, 43, 60, 47)
+    b.tone(rope, 'gold', t_cylh(45, 3) * .95)
+    for x in range(36, 61, 3):
+        b.fill(mline([(x, 47), (x + 2, 43)]), R['gold'][1])
+    b.stroke(cubic((58, 47), (64, 52), (62, 58), (66, 64), 14), 2.4, 1.4, R['gold'][2])
+    b.tone(mcircle(66, 65, 2), 'gold', t_sphere(65.5, 64.5, 2.2))
+    # embroidered emblem
+    em = mpoly([(48, 70), (58, 80), (48, 92), (38, 80)], smooth=False)
+    b.facets((48, 80.5), [(48, 70), (58, 80), (48, 92), (38, 80)], 'gold')
+    b.fill(mpoly([(48, 75), (53, 80.5), (48, 87), (43, 80.5)], smooth=False), R['red'][2])
+    b.fill(mpoly([(48, 76), (51, 80), (48, 83), (46, 80)], smooth=False), R['red'][4])
+    b.rim('#ffc070', .45, 'r')
+    b.outline()
+    o.fill(mell(16, 104, 84, 116), '#140806')
+    o.put(b)
+    # spilled coins
+    c = Obj()
+    for x, y, w_ in ((14, 114, 8), (24, 120, 9), (36, 126, 10), (52, 122, 9), (66, 128, 10), (82, 120, 8), (30, 112, 7), (60, 114, 7), (10, 126, 9), (46, 134, 10), (78, 134, 9)):
+        coin3d(c, x, y, w_)
+    for x, y in ((20, 104), (74, 110)):
+        cm = mcircle(x, y, 4.5); c.tone(cm, 'gold', t_sphere(x - 1, y - 1, 5)); c.fill(mcircle(x, y, 2.8) & ~mcircle(x, y, 1.8), R['gold'][1])
+    c.outline()
+    o.put(c)
+    for x, y in ((16, 112), (38, 124), (68, 126), (22, 102)):
+        sparkle(o, x, y, 1, '#ffffff', '#ffe080')
+    return finish(o, '#ffc070', 7, 6)
+
+
+# =============================================================== 8 SCALES
+def card_scales():
+    cam_id(); light([-0.5, -0.6, 0.62]); RIMMIX[0] = '#ffe0a0'
+    o = Obj()
+    sky(o, ramp('#0a0806', '#fff0b8', 11, '#4a3418'), (48, 44), 8, .08, 60)
+    pillars(o, [PX0, PX1 - 14], ramp('#14100c', '#b8a07a', 7), 0, 144, 14)
+    arch = mpoly(bezier((22, 60), (22, 14), (48, 8), 14) + bezier((48, 8), (74, 14), (74, 60), 14)[1:], smooth=False)
+    o.fill(arch & ~mpoly(bezier((26, 62), (26, 18), (48, 12), 14) + bezier((48, 12), (70, 18), (70, 62), 14)[1:], smooth=False), '#3a2e20')
+    rays(o, 48, 6, '#fff0c0', 6, 1, 4, 130)
+    floor = YY >= 116
+    o.tone(floor, ramp('#0a0806', '#8a7458', 7), .25 + .4 * np.clip((YY - 116) / 28, 0, 1), tex=.12)
+    for x in range(-40, 140, 14):
+        o.fill(mline([(48 + (x - 48) * .3, 116), (x, 144)]) & floor, '#1a140c')
+    for y in (122, 130, 140):
+        o.fill(mline([(0, y), (W, y)]) & floor, '#1a140c')
+    s = Obj()
+    G = ramp('#2e140c', '#fff4b0', 9, '#c88420')
+    base = mpoly([(32, 118), (64, 118), (60, 112), (54, 110), (52, 104), (44, 104), (42, 110), (36, 112)])
+    s.tone(base, G, t_pillow(base, 4))
+    s.tone(mrect(45, 30, 51, 104), G, t_cylv(48, 4))
+    for y in (56, 80):
+        s.tone(mell(42, y - 3, 54, y + 3), G, t_sphere(47, y - 1, 6, 3.5))
+    beam = cubic((10, 36), (28, 24), (68, 24), (86, 36), 50)
+    s.stroke(beam, 4, 4, G[5])
+    bm = s.mask() & (YY < 40)
+    s.tone(bm, G, t_pillow(bm, 2))
+    s.facets((48, 20), [(48, 6), (52, 18), (48, 30), (44, 18)], G)
+    s.tone(mcircle(48, 26, 3.5), G, t_sphere(47, 25, 3.8))
+    s.fill(mcircle(48, 26, 1.6), R['red'][3]); s.px(47, 25, '#ffffff')
+    for x in (10, 86):
+        s.tone(mcircle(x, 37, 2.6), G, t_sphere(x - .5, 36.5, 2.8))
+        for dx in (-9, 0, 9):
+            s.fill(mline([(x, 39), (x + dx, 66)]), G[3] if dx <= 0 else G[2])
+    for x0 in (0, 76):
+        pan = mpoly([(x0, 66), (x0 + 20, 66), (x0 + 17, 73), (x0 + 3, 73)])
+        s.tone(pan, G, t_pillow(pan, 3))
+        s.fill(mrect(x0, 66, x0 + 20, 66), G[7])
+    # left pan: glowing potion
+    p = Obj()
+    bot = mpoly([(7, 50), (13, 50), (18, 58), (16, 66), (4, 66), (2, 58)])
+    p.tone(bot, R['purple'] + ['#ffffff'], t_pillow(bot, 4) + .15)
+    p.fill(bot & (YY < 56), '#9aa0c8'); p.fill(bot & (YY == 56), R['purple'][4])
+    p.tone(mrect(8, 44, 12, 50), 'white', t_cylv(10, 3) * .9)
+    p.tone(mrect(8, 41, 12, 43), 'wood', t_cylv(10, 3))
+    p.px(5, 58, '#ffffff'); p.px(6, 60, '#ffffff'); p.px(13, 62, R['purple'][4])
+    p.outline()
+    glow_add(o, 10, 58, 16, '#b060e0', .35)
+    # right pan: coins
+    for k, (x, y) in enumerate(((80, 64), (86, 64), (92, 64), (83, 61), (89, 61), (86, 58))):
+        coin3d(p, x, y, 6)
+    p.outline()
+    s.rim('#ffe0a0', .4, 'r')
+    s.outline()
+    o.put(s); o.put(p)
+    return finish(o, '#ffe0a0', 8, 10)
 
 
 if __name__ == '__main__':
