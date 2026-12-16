@@ -872,7 +872,9 @@ def i_boot():
     o.fill(mrect(19, 17, 39, 17), R['leather'][0])
     for y in (24, 33):
         o.tone(mrect(21, y, 37, y + 2), 'leather', t_cylh(y + 1, 2) * .7)
-        o.fill(mrect(31, y - 1, 35, y + 3) & ~mrect(32, y, 34, y + 2), R['dsteel'][3]); o.px(31, y - 1, R['dsteel'][4])
+        bk = mrect(31, y - 1, 35, y + 3)
+        o.tone(bk, 'gold', t_pillow(bk, 1.5))
+        o.px(31, y - 1, R['gold'][4])
     o.fill(mline([(25, 48), (52, 48)]), R['leather'][2])
     o.tone(mrect(20, 50, 55, 53), 'leather', t_cylh(51.5, 2.5) * .5)
     o.tone(mpoly([(20, 50), (28, 50), (27, 57), (21, 57)]), 'leather', .3)

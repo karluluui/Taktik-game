@@ -12,14 +12,27 @@ Z = [1.0]
 NOISE = [np.zeros((S, S))]
 
 
-def set_zoom(z, seed=0):
+CAM = [1.0, 32.0, 32.0, 0.0]
+
+
+def set_zoom(z, seed=0, cx=32.0, cy=32.0, rot=0.0):
+    CAM[:] = [z, cx, cy, math.radians(rot)]
     Z[0] = z
-    XX[...] = (PX + .5 - 32) / z + 32 - .5
-    YY[...] = (PY + .5 - 32) / z + 32 - .5
+    c, s_ = math.cos(-CAM[3]), math.sin(-CAM[3])
+    dx, dy = (PX + .5 - 32) / z, (PY + .5 - 32) / z
+    XX[...] = dx * c - dy * s_ + cx - .5
+    YY[...] = dx * s_ + dy * c + cy - .5
     XI[...] = np.floor(XX + .5); YI[...] = np.floor(YY + .5)
     rng = np.random.RandomState(seed + 99)
     n = ndimage.gaussian_filter(rng.randn(S, S), 0.9)
     NOISE[0] = n / (np.abs(n).max() + 1e-6)
+
+
+def T2(x, y):
+    z, cx, cy, r = CAM
+    dx, dy = x + .5 - cx, y + .5 - cy
+    c, s_ = math.cos(r), math.sin(r)
+    return (z * (dx * c - dy * s_) + 32 - .5, z * (dx * s_ + dy * c) + 32 - .5)
 
 
 def T(v):
@@ -84,11 +97,12 @@ def mpoly(pts, smooth=None):
         smooth = len(pts) >= 5 and len(pts) < 24
     if smooth:
         pts = chaikin(pts, 2)
-    im = _im(); ImageDraw.Draw(im).polygon([(T(x), T(y)) for x, y in pts], fill=1); return np.array(im) > 0
+    im = _im(); ImageDraw.Draw(im).polygon([T2(x, y) for x, y in pts], fill=1); return np.array(im) > 0
 
 
 def mell(x0, y0, x1, y1):
-    im = _im(); ImageDraw.Draw(im).ellipse([T(x0), T(y0), T(x1), T(y1)], fill=1); return np.array(im) > 0
+    cx, cy, rx, ry = (x0 + x1) / 2 + .5, (y0 + y1) / 2 + .5, (x1 - x0 + 1) / 2, (y1 - y0 + 1) / 2
+    return (((XX + .5 - cx) / rx) ** 2 + ((YY + .5 - cy) / ry) ** 2) <= 1.0
 
 
 def mrect(x0, y0, x1, y1):
@@ -97,7 +111,7 @@ def mrect(x0, y0, x1, y1):
 
 
 def mline(pts, w=1):
-    im = _im(); ImageDraw.Draw(im).line([(T(x), T(y)) for x, y in pts], fill=1, width=max(1, int(round(w * Z[0])) if w > 1 else 1)); return np.array(im) > 0
+    im = _im(); ImageDraw.Draw(im).line([T2(x, y) for x, y in pts], fill=1, width=max(1, int(round(w * Z[0])) if w > 1 else 1)); return np.array(im) > 0
 
 
 def mcircle(cx, cy, r):
@@ -179,7 +193,7 @@ class Obj:
 
     def px(self, x, y, c, raw=False):
         if not raw:
-            x, y = int(round(T(x))), int(round(T(y)))
+            x, y = T2(x, y); x, y = int(round(x)), int(round(y))
         if 0 <= x < S and 0 <= y < S:
             self.a[y, x] = C(c)
         return self
@@ -272,7 +286,7 @@ def sparkle(o, x, y, size=2, c1='#fff6c0', c2='#f4c63c'):
 
 
 def text(o, x, y, s, col, font):
-    x, y = int(round(T(x))), int(round(T(y)))
+    x, y = T2(x, y); x, y = int(round(x)), int(round(y))
     for ch in s:
         g = font[ch]
         for j, row in enumerate(g):
@@ -310,7 +324,10 @@ def leaf_poly(base, tip, w, bend=0.0, n=16):
 
 
 # ---------- card ----------
-BG = ['#12040a', '#1c060e', '#2a0a14', '#3c0e1a', '#521420', '#6c1c26', '#8a282a', '#ac3a2e']
+BG = ['#0e0308', '#180510', '#260914', '#380d1a', '#4e1320', '#681a26', '#86262a', '#a8362e', '#c84e30', '#e2723a', '#f4a050']
+
+
+LAST_BG = [None]
 
 
 def card(accent, center=(32, 32), seed=0):
@@ -324,16 +341,46 @@ def card(accent, center=(32, 32), seed=0):
     glow = np.clip(1 - r / 34, 0, 1) ** 1.3
     rng = np.random.RandomState(seed + 5)
     n = ndimage.gaussian_filter(rng.randn(S, S), 1.0); n /= np.abs(n).max()
-    t = 0.1 + 0.55 * glow + 0.22 * wave + 0.05 * n
+    ang = np.arctan2(y - cy, x - cx)
+    rays = ((np.sin(ang * 7 + ph) + 0.6 * np.sin(ang * 13 - ph)) > 0.75) & (r > 6)
+    t = 0.06 + 0.62 * glow ** 1.2 + 0.16 * wave + 0.05 * n + 0.12 * rays * np.clip(1 - r / 40, 0, 1)
     idx = np.clip((t * len(BG)).astype(int), 0, len(BG) - 1)
     cols = np.array([C(c) for c in BG])
     o.a[...] = cols[idx]
-    streak = (wave > 0.93) & (glow > 0.25)
+    streak = (wave > 0.93) & (glow > 0.25) & (glow < 0.6)
     o.a[streak] = C('#c8503a')
-    o.a[(wave > 0.93) & (glow > 0.55)] = C('#e8744a')
+    
     for _ in range(14):
         px, py = rng.randint(5, 59), rng.randint(5, 59)
         o.a[py, px] = C('#ffb070' if rng.rand() < .4 else '#d0503a')
+    LAST_BG[0] = o.a.copy()
+    return o
+
+
+def epic(o, seed=0):
+    rng = np.random.RandomState(seed + 31)
+    if LAST_BG[0] is not None:
+        mot = np.any(o.a != LAST_BG[0], axis=2)
+        mot = ndimage.binary_opening(mot, np.ones((2, 2))) | (mot & ndimage.binary_dilation(ndimage.binary_opening(mot, np.ones((2, 2)))))
+        h1 = ndimage.binary_dilation(mot) & ~mot
+        h2 = ndimage.binary_dilation(mot, iterations=2) & ~mot & ~h1
+        glow = C('#f08040')[:3].astype(float)
+        a = o.a[..., :3].astype(float)
+        a[h1] = a[h1] * .55 + glow * .45
+        a[h2] = a[h2] * .8 + glow * .2
+        o.a[..., :3] = a.astype(np.uint8)
+    r = np.hypot(PX - 31.5, PY - 31.5)
+    a = o.a[..., :3].astype(float)
+    a[r > 31] *= 0.78
+    a[r > 37] *= 0.72
+    o.a[..., :3] = a.astype(np.uint8)
+    for _ in range(4):
+        ang = rng.rand() * 2 * math.pi; d = 24 + rng.rand() * 5
+        x, y = int(32 + d * math.cos(ang)), int(32 + d * math.sin(ang))
+        big = rng.rand() < .5
+        for dx, dy in (((0, 0), (1, 0), (0, 1), (1, 1)) if big else ((0, 0),)):
+            if 4 <= x + dx < 60 and 4 <= y + dy < 60:
+                o.a[y + dy, x + dx] = C('#ffc070' if (dx + dy) == 0 else '#f07838')
     return o
 
 
