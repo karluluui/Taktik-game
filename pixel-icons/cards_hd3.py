@@ -1,6 +1,25 @@
 """Dritte Kartenserie (96x144) im Stil der HD-Karten."""
 from cards_hd2 import *
 from cards_hd2 import _j, _perp
+import cards as _cards
+
+_soft_clouds = soft_clouds
+
+
+def sky(o, rp, glow=(48, 60), seed=0, wave=.14, gr=60):
+    """calm background: soft radial gradient with only a hint of swirl"""
+    _cards.sky(o, rp, glow, seed, .05, 75)
+
+
+def _noop(*a, **k):
+    return None
+
+
+rays = stars = trees = ridge = tufts = moon = sparkle = soft_clouds = _noop
+
+
+def calm(o, c0, c1, mid, glow=(48, 64), seed=0):
+    sky(o, ramp(c0, c1, 11, mid), glow, seed)
 
 
 def nugget(o, x, y, r, seed=0, rp='gold'):
@@ -20,14 +39,7 @@ def nugget(o, x, y, r, seed=0, rp='gold'):
 def card_tally():
     cam_id(); light([-0.45, -0.6, 0.65]); RIMMIX[0] = '#ff7050'
     o = Obj()
-    ST = ramp('#060304', '#8a5a5a', 8, '#2a1416')
-    o.tone(np.ones((H, W), bool), ST, np.full((H, W), .3), tex=.25)
-    for r_, y in enumerate(range(0, 144, 9)):
-        o.fill(mrect(0, y, W, y), '#080406')
-        for x in range((r_ % 2) * 8 - 16, W, 16):
-            blk = mrect(x + 1, y + 1, x + 15, y + 8)
-            o.tone(blk, ST, t_pillow(blk, 3) * .5 + .04 * ((x + y) % 3), tex=.3)
-            o.fill(mrect(x, y, x, y + 8), '#080406')
+    calm(o, '#080204', '#c04040', '#3a0a10', (48, 72), 41)
     glow_add(o, 48, 72, 52, '#c02020', .35)
     # tally marks scratched into the wall
     for g, x0 in enumerate((18, 40, 62)):
@@ -83,12 +95,7 @@ def die(o, cx, cy, sz, tilt, pips_top, pips_left, pips_right, rp):
 def card_dice():
     cam_id(); light([-0.4, -0.65, 0.65]); RIMMIX[0] = '#c0ffb0'
     o = Obj()
-    FE = ramp('#020a04', '#6ac070', 8, '#14501e')
-    o.tone(np.ones((H, W), bool), FE, .25 + .45 * np.clip(1 - np.hypot(XX - 48, YY - 80) / 70, 0, 1), tex=.3)
-    # wooden table rim top and bottom
-    for y0, y1 in ((0, 12), (132, 144)):
-        rm = mrect(0, y0, W, y1); o.tone(rm, 'wood', t_cylh((y0 + y1) / 2, 6) * .7, tex=.25)
-    o.fill(mrect(0, 12, W, 13), R['wood'][0]); o.fill(mrect(0, 131, W, 131), R['wood'][0])
+    calm(o, '#020a04', '#80d080', '#14501e', (48, 70), 42)
     glow_add(o, 48, 70, 48, '#a0ff90', .15)
     # shadows
     o.fill(mell(18, 64, 54, 74), '#031006'); o.fill(mell(46, 108, 86, 118), '#031006')
@@ -98,20 +105,6 @@ def card_dice():
     d.rim('#ffffff', .5, 'tl')
     d.outline('#0a0604')
     o.put(d)
-    # motion streaks of the tumbling die
-    for y, x0 in ((40, 6), (46, 2), (52, 8)):
-        o.fill(mrect(x0, y, x0 + 10, y), '#a0e0a0')
-    # coins & cup
-    c = Obj()
-    for x, y in ((18, 104), (24, 108), (14, 112), (80, 30), (74, 26)):
-        coin3d(c, x, y, 6, .45)
-    cup = mpoly([(10, 120), (26, 120), (24, 128), (12, 128)]); c.tone(cup, 'leather', t_cylv(18, 8))
-    c.fill(mell(10, 118, 26, 122), R['leather'][0])
-    c.outline(); o.put(c)
-    s = Obj()
-    for x, y, z in ((48, 30, 2), (82, 70, 1), (20, 84, 1), (52, 70, 1)):
-        sparkle(s, x, y, z, '#ffffff', '#a0ff90')
-    o.put(s)
     return finish(o, '#c0ffb0', 42, 6)
 
 
@@ -122,9 +115,6 @@ def card_shield():
     sky(o, ramp('#030806', '#d8ffb0', 11, '#1a3a1c'), (48, 20), 43, .1, 70)
     rays(o, 50, -8, '#e8ffc0', 6, 3, 0, 150)
     trees(o, [(6, 100, 14), (90, 96, 14)], '#040a06', 43)
-    gm = YY >= 116
-    o.tone(gm, ramp('#060a04', '#5a7a34', 7), .3 + .35 * np.clip((YY - 116) / 28, 0, 1), tex=.25)
-    tufts(o, 112, 140, '#2c6430', '#6cac44', 43, 36)
     glow_add(o, 48, 60, 46, '#c0ff90', .2)
     s = Obj()
     SH = ramp('#08080a', '#d0d0c8', 9, '#5a5c60')
@@ -158,10 +148,6 @@ def card_shield():
             v.tone(lm, ramp('#061806', '#90d060', 6, '#2a6a20'), t_pillow(lm, 1.2) * .8 + .1)
             v.fill(mline([(x, y), (x + sg * 3, y - 2)]) & lm, '#1a4a14')
     v.rim('#e0ffc0', .4, 'tl'); v.outline('#041004'); o.put(v)
-    f = Obj(); rng = np.random.RandomState(43)
-    for _ in range(14):
-        f.px(rng.randint(10, 86), rng.randint(10, 110), '#e0ffb0')
-    o.put(f)
     return finish(o, '#d0ffa0', 43, 6)
 
 
@@ -173,12 +159,8 @@ def card_tower():
     moon(o, 74, 22, 9)
     stars(o, 26, 44, '#e8ecff', 80)
     ridge(o, 112, 12, '#0c1222', 44)
-    hill = mpoly([(0, 144), (0, 122), (20, 112), (48, 108), (76, 112), (96, 122), (96, 144)])
+    hill = mpoly([(16, 126), (26, 114), (48, 108), (70, 114), (80, 126), (48, 132)])
     o.tone(hill, ramp('#040806', '#3a5a3a', 6), t_pillow(hill, 6) * .6, tex=.3)
-    tufts(o, 112, 142, '#1a3a1c', '#4a7a3a', 44, 26)
-    # path
-    path = mpoly([(44, 112), (52, 112), (62, 144), (34, 144)], smooth=False)
-    o.tone(path, ramp('#0e0c0a', '#6a5a48', 6), .3 + .3 * np.clip((YY - 112) / 32, 0, 1), tex=.25)
     t = Obj()
     TS = ramp('#060608', '#b8b0a8', 9, '#4a4650')
     body = mpoly([(32, 112), (32, 34), (64, 34), (64, 112)], smooth=False)
@@ -203,8 +185,7 @@ def card_tower():
     door = mpoly([(42, 112), (42, 102), (46, 98), (50, 102), (50, 112)], smooth=False)
     t.tone(door, 'wood', .35); t.fill(mrect(46, 99, 46, 112), R['wood'][0])
     # ivy
-    t.stroke(cubic((34, 112), (36, 90), (30, 74), (36, 56), 24), 1.4, .8, '#1a4a1a')
-    # flag
+        # flag
     t.fill(mline([(46, 20), (46, 4)]), R['wood'][1])
     flg = mpoly([(47, 4), (60, 6), (56, 9), (60, 12), (47, 12)])
     t.tone(flg, 'blood', t_pillow(flg, 2) + .15)
@@ -213,9 +194,6 @@ def card_tower():
     o.put(t)
     for wx, wy in ((46, 51), (40, 77), (54, 91)):
         glow_add(o, wx, wy, 8, '#ffb050', .3)
-    # bats
-    for x, y in ((20, 30), (26, 24), (78, 48)):
-        o.fill(mline([(x - 3, y - 1), (x - 1, y), (x, y - 1), (x + 1, y), (x + 3, y - 1)]), '#06060c')
     return finish(o, '#a0c0ff', 44, 6)
 
 
@@ -235,9 +213,8 @@ def card_slam():
     cam_id(); light([-0.45, -0.6, 0.65]); RIMMIX[0] = '#ffc070'
     o = Obj()
     sky(o, ramp('#060402', '#ffc070', 11, '#3a2410'), (48, 90), 45, .12, 70)
-    ridge(o, 84, 12, '#140c08', 45)
-    gm = YY >= 88
-    o.tone(gm, ramp('#0a0604', '#7a5a3a', 7), .25 + .4 * np.clip((YY - 88) / 56, 0, 1), tex=.25)
+    gm = mell(4, 92, 92, 132)
+    o.tone(gm, ramp('#0a0604', '#7a5a3a', 7), .3 + .3 * np.clip((YY - 92) / 40, 0, 1), tex=.25)
     # shockwave rings (perspective ellipses)
     for r_, col in ((16, '#ffe0a0'), (28, '#ffb050'), (40, '#c07a30')):
         ring = np.abs(np.hypot(XX - 48, (YY - 110) * 2.4) - r_) < 1.4
@@ -269,17 +246,10 @@ def card_slam():
     a.rim('#ffd890', .55, 'tl'); a.outline(); o.put(a)
     # slimes flying away
     sl = Obj()
-    for x, y, r_ in ((16, 60, 5), (80, 54, 6), (74, 128, 5), (22, 130, 4), (86, 90, 4)):
+    for x, y, r_ in ((18, 70, 6), (78, 62, 7), (74, 126, 5)):
         slime(sl, x, y, r_)
     sl.rim('#e0ffc0', .4, 'tl'); sl.outline('#041004'); o.put(sl)
-    for x, y in ((20, 66), (76, 60)):
-        o.fill(mrect(x - 6, y, x - 2, y), '#ffd890')
-    # rocks flying
-    r = Obj()
-    for x, y in ((34, 84), (62, 80), (40, 74), (58, 70)):
-        r.tone(mpoly([(x, y), (x + 3, y - 2), (x + 4, y + 1), (x + 1, y + 3)], smooth=False), 'stone', .5)
-    r.outline(); o.put(r)
-    return finish(o, '#ffc070', 45, 16)
+    return finish(o, '#ffc070', 45, 4)
 
 
 # =============================================================== 6 GIANT MUSHROOM + tiny knight
@@ -288,8 +258,8 @@ def card_shroom():
     o = Obj()
     sky(o, ramp('#020806', '#b0e8c0', 11, '#0c3020'), (48, 40), 46, .12, 70)
     trees(o, [(4, 110, 14), (90, 104, 15)], '#03100a', 46)
-    gm = YY >= 124
-    o.tone(gm, ramp('#040a04', '#3a6a2a', 7), .3 + .3 * np.clip((YY - 124) / 20, 0, 1), tex=.25)
+    gm = mell(10, 118, 86, 134)
+    o.tone(gm, ramp('#040a04', '#3a6a2a', 7), .45, tex=.25)
     tufts(o, 122, 142, '#1c4a20', '#5a9a3a', 46, 30)
     glow_add(o, 48, 40, 50, '#a0ffc0', .2)
     m = Obj()
@@ -320,11 +290,6 @@ def card_shroom():
     knight_fig(o, _j(head=(66, 116), neck=(66, 120), hip=(66, 127), lsh=(63, 121), lel=(61, 125), lha=(60, 128),
                      rsh=(69, 121), rel=(71, 117), rha=(72, 113), lhip=(65, 127), lkn=(64, 131), lft=(63, 136),
                      rhip=(67, 127), rkn=(68, 131), rft=(69, 136), face=-1), .7, '#c0ffd0', (76, 104))
-    # spores & fireflies
-    f = Obj(); rng = np.random.RandomState(46)
-    for _ in range(24):
-        f.px(rng.randint(8, 88), rng.randint(70, 120), '#e0ffb0' if rng.rand() < .5 else '#80e090')
-    o.put(f)
     return finish(o, '#c0ffd0', 46, 6)
 
 
@@ -351,9 +316,6 @@ def card_bigknight():
     glow_add(o, 50, 25, 8, '#8ad0ff', .3)
     # clouds around his knees
     soft_clouds(o, [(14, 104, 6), (82, 100, 7), (26, 110, 5)], ramp('#22283a', '#a0a8c8', 6), '#c0c8f0', .45)
-    # birds
-    for x, y in ((18, 40), (24, 46), (78, 60)):
-        o.fill(mline([(x - 2, y - 1), (x, y), (x + 2, y - 1)]), '#0a0a14')
     return finish(o, '#c0c8f0', 47, 8)
 
 
@@ -366,10 +328,6 @@ def card_nuggets():
     for r_ in (34, 40):
         ring = np.abs(np.hypot(XX - 48, YY - 72) - r_) < .7
         o.fill(ring, '#a080e0')
-    for k in range(12):
-        a_ = k * np.pi / 6
-        x, y = 48 + 37 * np.cos(a_), 72 + 37 * np.sin(a_)
-        o.fill(mrect(int(x), int(y) - 1, int(x), int(y) + 1), '#ffe0a0')
     glow_add(o, 48, 72, 42, '#ffc040', .3)
     n = Obj()
     k = 0
@@ -379,16 +337,9 @@ def card_nuggets():
             nugget(n, x, y, r_, k)
             k += 1
     n.rim('#fff0c0', .55, 'tl'); n.outline('#1a0c04'); o.put(n)
-    # duplication sparkles between nuggets
-    s = Obj()
-    for x, y in ((37, 44), (59, 44), (37, 72), (59, 72), (37, 100), (59, 100), (26, 58), (48, 58), (70, 58), (26, 86), (48, 86), (70, 86)):
-        s.pts([(x, y), (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)], '#ffd060'); s.px(x, y, '#ffffff')
-    for x, y, z in ((48, 64, 2), (20, 30, 1), (78, 114, 1)):
-        sparkle(s, x, y, z)
-    o.put(s)
     for x, y in ((26, 44), (48, 72), (70, 100)):
         glow_add(o, x, y, 12, '#fff0b0', .15)
-    return finish(o, '#ffe080', 48, 20)
+    return finish(o, '#ffe080', 48, 4)
 
 
 
@@ -397,17 +348,7 @@ def card_bell():
     cam_id(); light([-0.45, -0.6, 0.65]); RIMMIX[0] = '#ffd890'
     o = Obj()
     sky(o, ramp('#04060e', '#a0c0f0', 11, '#1a2a50'), (48, 60), 49, .12, 60)
-    stars(o, 24, 49, '#e8ecff', 60)
-    # belfry arch and beams
-    SR = ramp('#060508', '#8a7a6a', 8, '#2a2420')
-    for x0 in (4, 78):
-        col = mrect(x0, 0, x0 + 14, 144); o.tone(col, SR, t_cylv(x0 + 7, 8) * .6, tex=.25)
-        for y in range(4, 144, 8):
-            o.fill(mrect(x0, y, x0 + 14, y), SR[1])
-    arch = (np.hypot(XX - 48, (YY - 34) * 1.1) < 34) & (np.hypot(XX - 48, (YY - 34) * 1.1) > 30) & (YY < 34)
-    o.tone(arch, SR, t_pillow(arch, 2) * .7, tex=.2)
-    beam = mrect(14, 18, 82, 24); o.tone(beam, 'wood', t_cylh(21, 3.5) * .8, tex=.25)
-    floor = YY >= 124; o.tone(floor, SR, .3 + .2 * np.clip((YY - 124) / 20, 0, 1), tex=.25)
+    beam = mrect(30, 18, 66, 24); o.tone(beam, 'wood', t_cylh(21, 3.5) * .8, tex=.25)
     # sound waves
     for r_ in (30, 37, 44):
         for sg in (-1, 1):
@@ -431,18 +372,8 @@ def card_bell():
     # clapper visible below
     b.tone(mcircle(48, 97, 3.4), 'dsteel', t_sphere(47, 96, 3.6) + .1)
     # rope
-    b.fill(mline(bezier((60, 30), (70, 60), (74, 120), 20)), R['wood'][3])
     b.rim('#fff0c0', .55, 'tl'); b.outline()
     o.put(b)
-    # mallet/hammer lying on the floor
-    m = Obj()
-    m.rod((14, 136), (48, 126), 2, 'wood')
-    hd = mpoly([(46, 120), (54, 118), (56, 128), (48, 130)]); m.tone(hd, 'dsteel', t_pillow(hd, 2) + .1)
-    m.outline(); o.put(m)
-    # birds fleeing
-    for x, y in ((18, 40), (24, 34), (72, 28), (80, 36), (66, 44)):
-        o.fill(mline([(x - 3, y - 1), (x - 1, y), (x, y - 1), (x + 1, y), (x + 3, y - 1)]), '#0a0a14')
-    s = Obj(); sparkle(s, 40, 44, 2); o.put(s)
     return finish(o, '#ffd890', 49, 8)
 
 
@@ -451,33 +382,22 @@ def card_storm():
     cam_id(); light([0, -0.8, 0.6]); RIMMIX[0] = '#c0d8ff'
     o = Obj()
     sky(o, ramp('#020308', '#a0b8e8', 11, '#1a2240'), (48, 70), 50, .2, 70)
-    soft_clouds(o, [(10, 14, 10), (30, 10, 12), (54, 14, 11), (78, 10, 12), (92, 18, 9), (20, 30, 8), (66, 30, 9), (44, 28, 7)],
+    _soft_clouds(o, [(10, 14, 10), (30, 10, 12), (54, 14, 11), (78, 10, 12), (92, 18, 9), (20, 30, 8), (66, 30, 9), (44, 28, 7)],
                 ramp('#06080e', '#6a7aa0', 7), '#c0d8ff', .6)
     ridge(o, 112, 18, '#06080e', 50, 1.3)
-    gm = YY >= 124
-    o.tone(gm, ramp('#04060a', '#2a3a4a', 6), .4, tex=.2)
     glow_add(o, 50, 80, 56, '#8ab0ff', .45)
     # main bolt + branches
     z = Obj()
-    main = [(44, 34), (52, 50), (44, 62), (54, 78), (46, 92), (54, 108), (50, 124)]
+    main = [(44, 34), (52, 50), (44, 62), (54, 78), (46, 92), (54, 108), (50, 130)]
     core = mline(main)
     z.fill(ndimage.binary_dilation(core, iterations=3) & ~ndimage.binary_dilation(core, iterations=1), '#3a5ad0')
     z.fill(ndimage.binary_dilation(core) & ~core, '#a0c8ff'); z.fill(core, '#ffffff')
     for st, sd in (((44, 62), 3), ((54, 78), 5), ((52, 50), 8), ((46, 92), 9)):
         bolt(z, st, 5, sd, '#e8f0ff', '#4a6ad0', (-4, 5), (2, 4))
     o.put(z)
-    # struck tree on the hill
-    t = Obj()
-    t.stroke(cubic((50, 126), (49, 116), (52, 110), (50, 104), 12), 3, 1.6, '#000000')
-    for p in (((50, 110), (42, 104), (38, 100)), ((51, 106), (58, 100), (62, 98))):
-        t.stroke(bezier(*p, 10), 1.4, .6, '#000000')
-    tm = t.mask(); t = Obj(); t.fill(tm, '#0a0a10'); t.fill(tm & ~ndimage.binary_erosion(tm) & (XX < 50), '#ffb060')
-    o.put(t)
-    for x, h in ((48, 8), (53, 6)):
-        f = Obj(); flame(f, x, 104, h, 2, ramp('#5a0a04', '#fff0a0', 6, '#ff7a10')); o.put(f)
     # rain
     r = Obj(); rng = np.random.RandomState(50)
-    for _ in range(70):
+    for _ in range(26):
         x, y = rng.randint(6, 96), rng.randint(30, 140)
         r.fill(mline([(x, y), (x - 1, y + 3)]), '#6a80b0')
     o.put(r)
@@ -488,17 +408,9 @@ def card_storm():
 def card_piggy():
     cam_id(); light([-0.45, -0.6, 0.65]); RIMMIX[0] = '#ffd080'
     o = Obj()
-    ST = ramp('#060404', '#7a6058', 8, '#2a2020')
-    o.tone(np.ones((H, W), bool), ST, np.full((H, W), .3), tex=.25)
-    for r_, y in enumerate(range(0, 144, 9)):
-        o.fill(mrect(0, y, W, y), '#080606')
-        for x in range((r_ % 2) * 8 - 16, W, 16):
-            blk = mrect(x + 1, y + 1, x + 15, y + 8)
-            o.tone(blk, ST, t_pillow(blk, 3) * .5 + .04 * ((x + y) % 3), tex=.3)
-            o.fill(mrect(x, y, x, y + 8), '#080606')
+    calm(o, '#0a0404', '#e0a070', '#4a2414', (48, 70), 51)
     glow_add(o, 48, 70, 50, '#ffb050', .35)
-    shelf = mrect(0, 108, W, 116); o.tone(shelf, 'wood', t_cylh(112, 4) * .8, tex=.25)
-    o.fill(mrect(0, 116, W, 118), '#0a0604')
+    o.fill(mell(14, 106, 82, 114), '#1a0806')
     p = Obj()
     PK = ramp('#2a0a10', '#ffe0e8', 9, '#e08a9a')
     body = mell(16, 60, 76, 106)
@@ -525,10 +437,6 @@ def card_piggy():
     c = Obj()
     for k, (x, y) in enumerate(((41, 50), (43, 36), (40, 22), (46, 12))):
         coin3d(c, x, y, 6, .9 - k * .15)
-    for x, y in ((14, 112), (22, 110), (84, 110), (78, 112)):
-        coin3d(c, x, y, 6, .45)
-    for k in range(4):
-        coin3d(c, 88, 112 - k * 2, 6, .45)
     c.outline(); o.put(c)
     s = Obj()
     for x, y, z in ((48, 18, 2), (30, 44, 1), (60, 30, 1)):
@@ -540,8 +448,7 @@ def card_piggy():
 # =============================================================== 12 RAGE (burning helm)
 def card_rage():
     cam_id(); light([-0.3, 0.55, 0.78]); RIMMIX[0] = '#ff6a20'
-    import card_dragon as cd
-    o = cd.background()
+    o = Obj(); calm(o, '#0a0204', '#ff8040', '#5a0e08', (48, 100), 52)
     glow_add(o, 48, 90, 60, '#ff5010', .45)
     k = Obj()
     DS = ramp('#06040a', '#f0e8f0', 9, '#5a5468')
@@ -580,7 +487,7 @@ def card_rage():
     o.put(f)
     for ex in (36, 60):
         glow_add(o, ex, 73, 12, '#ff5020', .3)
-    return finish(o, '#ff6a20', 52, 30)
+    return finish(o, '#ff6a20', 52, 10)
 
 
 # =============================================================== 13 PHOENIX
@@ -621,13 +528,12 @@ def card_phoenix():
     o.put(p)
     glow_add(o, 48, 54, 18, '#fff0c0', .25)
     # ash pile & embers
-    ash = mell(30, 132, 66, 140); o.tone(ash, 'stone', .3)
     f = Obj(); rng = np.random.RandomState(53)
-    for _ in range(26):
+    for _ in range(8):
         x, y = rng.randint(10, 86), rng.randint(20, 136)
         f.px(x, y, '#ffe080' if rng.rand() < .5 else '#ff6a20')
     o.put(f)
-    return finish(o, '#ffd070', 53, 20)
+    return finish(o, '#ffd070', 53, 6)
 
 
 # =============================================================== 14 HEART AMULET
@@ -635,9 +541,7 @@ def card_amulet():
     cam_id(); light([-0.45, -0.6, 0.65]); RIMMIX[0] = '#ff90a0'
     o = Obj()
     VL = ramp('#0a0206', '#c04a6a', 8, '#4a0a20')
-    o.tone(np.ones((H, W), bool), VL, .35 + .25 * np.sin(XX * .25 + YY * .05) * .5 + .2 * np.clip(1 - np.hypot(XX - 48, YY - 80) / 70, 0, 1), tex=.12)
-    for x in range(0, 96, 8):
-        o.fill(mline([(x, 0), (x + 10, 144)]), VL[1])
+    calm(o, '#0a0206', '#d05a7a', '#4a0a20', (48, 82), 54)
     glow_add(o, 48, 82, 44, '#ff4060', .35)
     a = Obj()
     # chains from the top corners
@@ -669,7 +573,7 @@ def card_amulet():
     for x, y, z in ((30, 70, 2), (66, 96, 1), (20, 100, 1), (78, 60, 1)):
         sparkle(s, x, y, z, '#ffffff', '#ff7aa0')
     o.put(s)
-    return finish(o, '#ff90a0', 54, 12)
+    return finish(o, '#ff90a0', 54, 4)
 
 
 # =============================================================== 15 MIDAS HAND
@@ -681,10 +585,10 @@ def card_midas():
     glow_add(o, 48, 56, 52, '#ffc040', .45)
     # coin pile at the bottom
     g = Obj()
-    heap = mpoly([(0, 144), (0, 124), (20, 116), (48, 112), (76, 116), (96, 124), (96, 144)])
+    heap = mpoly([(10, 144), (14, 128), (30, 120), (48, 118), (66, 120), (82, 128), (86, 144)])
     g.tone(heap, 'gold', t_sphere(44, 114, 60, 30) * .9)
     rng = np.random.RandomState(55)
-    for x, y in sorted([(rng.uniform(2, 94), rng.uniform(114, 142)) for _ in range(120)], key=lambda p: p[1]):
+    for x, y in sorted([(rng.uniform(12, 84), rng.uniform(120, 142)) for _ in range(60)], key=lambda p: p[1]):
         if heap[int(min(143, y)), int(x)]:
             coin3d(g, x, y, rng.choice([4, 5, 6]), .45, rng.uniform(-.1, .15))
     o.put(g)
@@ -706,24 +610,7 @@ def card_midas():
     h.fill(mline([(44, 92), (44, 140)]) & arm, GD[7])
     h.rim('#fffbe0', .6, 'tl'); h.outline('#2a1404')
     o.put(h)
-    # a rose turning to gold in the palm's light (half red, half gold)
-    r = Obj()
-    r.fill(mline(bezier((70, 110), (74, 96), (72, 84), 10)), '#2a6a24')
-    rs = mcircle(72, 80, 5)
-    r.tone(rs & (YY < 80), 'gold', t_sphere(71, 78, 5) + .1)
-    r.tone(rs & (YY >= 80), 'red', t_sphere(71, 79, 5) + .05)
-    r.fill(np.abs(np.hypot(XX - 72, YY - 80) - 2.5) < .5, R['gold'][2])
-    r.outline(); o.put(r)
-    # floating coins
-    c = Obj()
-    for x, y in ((20, 40), (76, 36), (16, 78), (82, 60), (26, 20), (70, 16)):
-        coin3d(c, x, y, 6, .7)
-    c.outline(); o.put(c)
-    s = Obj()
-    for x, y, z in ((45, 18, 3), (30, 54, 1), (64, 46, 1), (60, 100, 1)):
-        sparkle(s, x, y, z)
-    o.put(s)
-    return finish(o, '#fff0b0', 55, 20)
+    return finish(o, '#fff0b0', 55, 6)
 
 
 # =============================================================== 16 REAPER SCYTHE
@@ -734,16 +621,6 @@ def card_reaper():
     moon(o, 30, 24, 12, ('#1a3a4a', '#4a7a8a', '#9ac8d0', '#e0f8ff'))
     stars(o, 20, 56, '#e0f8ff', 60)
     ridge(o, 104, 10, '#04080c', 56)
-    # graveyard
-    gm = YY >= 110
-    o.tone(gm, ramp('#02060a', '#2a4a50', 6), .35 + .2 * np.clip((YY - 110) / 34, 0, 1), tex=.25)
-    tb = Obj()
-    for x, y, w, h in ((14, 114, 9, 14), (70, 112, 10, 16), (84, 120, 7, 10), (28, 124, 6, 8)):
-        m = mpoly([(x - w / 2, y + h), (x - w / 2, y + 3), (x, y), (x + w / 2, y + 3), (x + w / 2, y + h)])
-        tb.tone(m, 'stone', t_pillow(m, 2) * .6 + .1, tex=.3)
-        tb.fill(mrect(x - 1, y + 4, x + 1, y + 4) | mrect(x, y + 3, x, y + 8), '#0a1014')
-    tb.rim('#80e0ff', .4, 'tl'); tb.outline(); o.put(tb)
-    soft_clouds(o, [(10, 126, 6), (30, 130, 6), (60, 128, 7), (84, 132, 6)], ramp('#0a1a22', '#6a9aa8', 6), None, .4)
     # scythe
     s = Obj()
     s.rod((26, 140), (60, 20), 2.6, 'wood')
@@ -757,13 +634,13 @@ def card_reaper():
     s.rim('#a0f0ff', .5, 'tl'); s.outline(); o.put(s)
     # blue souls rising from the graves toward the blade
     w = Obj()
-    for x0, y0, k in ((16, 112, 0), (70, 108, 1), (30, 104, 2), (52, 96, 3), (44, 80, 4), (62, 66, 5), (36, 60, 6)):
+    for x0, y0, k in ((22, 110, 0), (66, 104, 1), (40, 92, 2), (56, 78, 3), (34, 66, 4)):
         tail = cubic((x0, y0), (x0 - 3, y0 + 4), (x0 + 2, y0 + 8), (x0 - 1, y0 + 12), 12)
         w.stroke(tail, 2.4, .4, '#3aa0d0')
         w.tone(mcircle(x0, y0, 2.6), ramp('#1a6a9a', '#ffffff', 5), .3 + t_radial(x0, y0, 3), tex=0)
         w.pts([(x0 - 1, y0 - .5), (x0 + 1, y0 - .5)], '#0a2a3a')
     o.put(w)
-    for x0, y0 in ((16, 112), (70, 108), (30, 104), (52, 96), (44, 80), (62, 66), (36, 60)):
+    for x0, y0 in ((22, 110), (66, 104), (40, 92), (56, 78), (34, 66)):
         glow_add(o, x0, y0, 7, '#80e0ff', .3)
     return finish(o, '#80e0ff', 56, 4)
 
@@ -775,10 +652,7 @@ def card_clones():
     sky(o, ramp('#06040e', '#c0a0ff', 11, '#2a1a4a'), (48, 60), 57, .18, 64)
     stars(o, 26, 57, '#e0d8ff', 90)
     # magic floor circle
-    fl = YY >= 112
-    o.tone(fl, ramp('#06040c', '#4a3a6a', 6), .35, tex=.2)
-    for r_ in (30, 38):
-        o.fill(np.abs(np.hypot(XX - 48, (YY - 124) * 2.8) - r_) < 1, '#a070ff')
+    o.fill(np.abs(np.hypot(XX - 48, (YY - 128) * 2.8) - 34) < 1, '#a070ff')
     glow_add(o, 48, 90, 50, '#8a50ff', .3)
     J = dict(head=(0, -40), neck=(0, -34), hip=(0, -16), lsh=(-4, -32), lel=(-8, -24), lha=(-9, -16),
              rsh=(4, -32), rel=(8, -26), rha=(10, -32), lhip=(-2, -16), lkn=(-4, -8), lft=(-5, 0),
