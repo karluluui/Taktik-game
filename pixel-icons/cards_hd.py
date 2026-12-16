@@ -934,7 +934,7 @@ def card_chest():
 
 
 # =============================================================== 13 BLOOD ORB STAFF
-def card_orb():
+def card_orb_v1():
     cam_id(); light([-0.45, -0.6, 0.65]); RIMMIX[0] = '#ff6a50'
     o = Obj()
     sky(o, ramp('#0a0208', '#ff8a6a', 11, '#5a0a1e'), (48, 52), 13, .2, 64)
@@ -1123,7 +1123,6 @@ def card_chalice():
     stem = mpoly([(45, 98), (51, 98), (50, 74), (46, 74)], smooth=False)
     g.tone(stem, 'gold', t_cylv(48, 3.5))
     g.facets((48, 86), [(48, 80), (55, 86), (48, 92), (41, 86)], 'gold')
-    gem(g, 48, 86, 2.2, ramp('#300408', '#ff9090', 5, '#e02030'), 'dia')
     knob = mell(42, 72, 54, 77); g.tone(knob, 'gold', t_sphere(46, 73, 7, 3))
     bowl = mpoly([(22, 36), (74, 36), (72, 48), (66, 60), (56, 70), (48, 72), (40, 70), (30, 60), (24, 48)])
     g.tone(bowl, 'gold', t_cylv(46, 27) * .95)
@@ -1132,8 +1131,6 @@ def card_chalice():
     g.tone(band, 'gold', t_cylv(46, 27) * .7)
     for x in range(28, 70, 4):
         g.fill(mline([(x, 45), (x + 2, 49)]) & band, GD[1])
-    for x, rp in ((32, ramp('#060a30', '#a0c8ff', 5, '#3060f0')), (48, ramp('#300408', '#ff9090', 5, '#e02030')), (64, ramp('#03200c', '#a0ffc0', 5, '#20c060'))):
-        gem(g, x, 57, 2.6, rp)
     # skull relief
     sk = mpoly([(44, 60), (52, 60), (53, 64), (51, 67), (45, 67), (43, 64)])
     g.tone(sk & bowl, 'gold', t_pillow(sk, 2) + .2)
@@ -1154,12 +1151,6 @@ def card_chalice():
     g.rim('#ff8a70', .5, 'br')
     g.outline()
     o.put(g)
-    # drops falling to the altar
-    dr = Obj()
-    for x, y in ((35, 92), (59, 100), (36, 104)):
-        m = mpoly([(x, y - 3), (x + 1.4, y + .5), (x, y + 2), (x - 1.4, y + .5)])
-        dr.tone(m, 'blood', t_sphere(x - .4, y, 1.8) + .1)
-    dr.outline(); o.put(dr)
     o.fill(mell(30, 109, 66, 113), '#3a0408')
     glow_add(o, 48, 36, 18, '#ff6a50', .2)
     return finish(o, '#ff6a50', 15, 18)
@@ -1532,7 +1523,7 @@ def card_spin():
 
 
 # =============================================================== 21 WINGED BOOT
-def card_boot():
+def card_boot_v1():
     cam_id(); light([-0.4, -0.7, 0.6]); RIMMIX[0] = '#ffffff'
     o = Obj()
     sky(o, ramp('#0e1a3a', '#fff0d0', 11, '#5a8ac8'), (48, 56), 21, .1, 80)
@@ -1845,6 +1836,10 @@ def storm_bg(bgr, smoke, rimc, bolt_core, bolt_halo):
     cd.BGR, cd.SMOKE = bgr, smoke
     o = cd.background()
     cd.BGR, cd.SMOKE = ob, os_
+    rep = {'#ffe890': bolt_core, '#c86a30': bolt_halo, '#f8c060': bolt_core, '#a04030': bgr[6]}
+    for a_, b_ in rep.items():
+        m = np.all(o.a[..., :3] == C(a_)[:3], axis=-1); o.a[m, :3] = C(b_)[:3]
+    rimw = np.all(o.a[..., :3] == np.array([0, 0, 0]), axis=-1)
     return o
 
 
@@ -2032,6 +2027,174 @@ def card_knight():
     for ex in (32, 64):
         glow_add(o, ex, 71, 14, '#ff5a20', .25)
     return finish(o, '#ff8a40', 18, 26)
+
+
+
+def tendril(o, pts, w0, w1, rp, tex=.25):
+    t = Obj(); t.stroke(pts, w0, w1, '#000000'); m = t.mask()
+    o.tone(m, rp, t_pillow(m, max(1.5, w0 / 2.5)) * .9 + .05, tex=tex)
+    return m
+
+
+def bolt(o, start, steps, seed, core='#ffffff', halo='#5a8aff', dx=(-3, 4), dy=(2, 5)):
+    r2 = np.random.RandomState(seed); x0, y0 = start; pts = [(x0, y0)]
+    for _ in range(steps):
+        x0 += r2.randint(*dx); y0 += r2.randint(*dy); pts.append((x0, y0))
+    c = mline(pts); o.fill(ndimage.binary_dilation(c) & ~c, halo); o.fill(c, core)
+    return pts
+
+
+# =============================================================== 13 DARK MAGE STAFF
+def card_orb():
+    cam_id(); light([-0.4, -0.55, 0.73]); RIMMIX[0] = '#ff5a3c'
+    import card_dragon as cd
+    o = cd.background()
+    glow_add(o, 48, 40, 50, '#ff3020', .35)
+    WD = ramp('#0a0404', '#d8a880', 9, '#5a3424')
+    # tendrils behind the crystal
+    back = Obj()
+    tendril(back, cubic((46, 74), (28, 62), (26, 30), (40, 12), 30), 6, 1.6, WD)
+    tendril(back, cubic((50, 74), (70, 62), (72, 30), (56, 8), 30), 6, 1.6, WD)
+    back.rim('#ff6a40', .45, 'tl'); back.outline('#030102'); o.put(back)
+    # crystal
+    c = Obj()
+    CR = ramp('#1a0204', '#ffe0d0', 9, '#c01020')
+    outer = [(48, 10), (58, 22), (59, 52), (48, 64), (37, 52), (38, 22)]
+    c.facets((45, 34), outer, CR, .0)
+    for a_, b_ in (((48, 10), (48, 64)), ((38, 22), (52, 34)), ((58, 22), (52, 34)), ((52, 34), (48, 64))):
+        c.fill(mline([a_, b_]), CR[6])
+    core = mpoly([(48, 26), (53, 34), (52, 46), (48, 52), (44, 46), (43, 34)])
+    c.tone(core, ramp('#ff3010', '#ffffff', 5), .3 + t_radial(48, 38, 12), tex=0)
+    c.pts([(41, 20), (41, 21), (42, 19), (40, 24), (40, 26)], '#ffe8e0')
+    c.rim('#ffa080', .5, 'br'); c.outline('#200204'); o.put(c)
+    glow_add(o, 48, 38, 24, '#ff5030', .22)
+    # main staff
+    st = Obj()
+    shaft = cubic((50, 146), (44, 120), (54, 96), (48, 70), 40)
+    tendril(st, shaft, 9, 7, WD, .3)
+    # knots and bark lines
+    for t_, (x, y) in enumerate(shaft[::5]):
+        st.fill(mline([(x - 2, y), (x + 1, y + 3)]) & st.mask(), WD[1])
+    for y_ in (100, 122):
+        k = mell(46, y_, 53, y_ + 4) & st.mask(); st.fill(k, WD[0]); st.fill(mell(48, y_ + 1, 51, y_ + 3) & st.mask(), WD[2])
+    # glowing runes carved in the shaft
+    for y_ in (84, 92, 108, 116):
+        x_ = [p for p in shaft if abs(p[1] - y_) < 1.5][0][0]
+        st.fill(mrect(x_ - 1, y_, x_ - 1, y_ + 3) | mrect(x_ - 2, y_ + 1, x_, y_ + 1), '#ff6a30')
+    # front tendrils gripping the crystal
+    tendril(st, cubic((46, 74), (32, 66), (32, 48), (42, 38), 24), 5, 1.4, WD)
+    tendril(st, cubic((51, 74), (64, 64), (64, 46), (54, 34), 24), 5, 1.4, WD)
+    tendril(st, cubic((49, 70), (48, 64), (44, 58), (47, 52), 14), 2.6, .8, WD)
+    # bone charm on a string
+    st.fill(mline(bezier((44, 78), (36, 86), (35, 96), 10)), '#8a7a60')
+    for y_, r_ in ((99, 3.2), (106, 2.4)):
+        bm = mcircle(35, y_, r_); st.tone(bm, 'bone', t_sphere(34, y_ - 1, r_ + .5))
+    for ex in (34, 37):
+        st.px(ex - 1, 99, '#140606')
+    st.fill(mrect(33, 101, 36, 101), '#140606')
+    st.rim('#ff6a40', .55, 'tl'); st.outline('#030102'); o.put(st)
+    # energy wisps around crystal
+    e = Obj()
+    for k in range(3):
+        a0 = k * 2.1
+        pts = [(48 + (16 + 2 * k) * np.cos(a0 + t), 38 + (22 + k) * np.sin(a0 + t) * .9) for t in np.linspace(0, 1.4, 18)]
+        e.stroke(pts, 1.6, .4, '#ff8a50')
+    e.fill(e.mask() & ((XX + YY) % 4 == 0), '#ffd0a0')
+    o.put(e)
+    s2 = Obj(); sparkle(s2, 48, 10, 3, '#ffffff', '#ff6a40'); sparkle(s2, 26, 30, 1, '#ffffff', '#ff6a40'); sparkle(s2, 70, 52, 1, '#ffffff', '#ff6a40'); o.put(s2)
+    return finish(o, '#ff6a40', 13, 22)
+
+
+# =============================================================== 21 WINGED BOOT – epic
+def card_boot():
+    cam_id(); light([-0.4, -0.6, 0.7]); RIMMIX[0] = '#8ab8ff'
+    BL = ['#04040c', '#080a18', '#0c1024', '#121832', '#1a2244', '#222e58', '#2c3c6e', '#3a4e86', '#4c66a0', '#6888bc', '#98b4d8', '#d8e8f8']
+    SM = ['#06060e', '#0c0e1a', '#141828', '#1e2438', '#2a324a', '#3a445e', '#4e5a76']
+    o = storm_bg(BL, SM, '#8ab8ff', '#ffffff', '#5a8aff')
+    li = Obj()
+    bolt(li, (80, 4), 10, 7); bolt(li, (14, 6), 9, 2); bolt(li, (88, 70), 6, 5)
+    o.put(li)
+    glow_add(o, 46, 64, 56, '#6a9ae0', .35)
+    WG = ramp('#101838', '#ffffff', 9, '#9aaed8')
+    def wing(root, angs, lens, w_, shade):
+        wo = Obj()
+        for k, (ang, L) in enumerate(zip(angs, lens)):
+            a_ = np.radians(ang); tip = (root[0] + L * np.cos(a_), root[1] + L * np.sin(a_))
+            pts, nrm = leaf_poly(root, tip, w_, -3)
+            m = mpoly(pts) & ~wo.mask()
+            dd = np.hypot(XX - root[0], YY - root[1]) / L
+            wo.tone(m, WG, t_pillow(m, 2.2) * .55 + .35 * dd + .1 - shade, tex=.05)
+            wo.fill(mline([root, tip]) & m, WG[2])
+            wo.fill(m & ~ndimage.binary_erosion(m), WG[1])
+        # coverts
+        for k, (ang, L) in enumerate(zip(angs[::2], lens[::2])):
+            a_ = np.radians(ang + 4); tip = (root[0] + L * .42 * np.cos(a_), root[1] + L * .42 * np.sin(a_))
+            pts, _ = leaf_poly(root, tip, w_ * .9, -2)
+            m = mpoly(pts)
+            wo.tone(m, WG, t_pillow(m, 2) * .5 + .2 - shade)
+            wo.fill(m & ~ndimage.binary_erosion(m), WG[2])
+        wo.rim('#cfe0ff', .7, 'tl'); wo.outline('#04060e')
+        return wo
+    # back wing (behind shaft, pointing up-right)
+    o.put(wing((52, 74), [-80, -64, -48, -32, -16, 0], [40, 46, 46, 42, 36, 28], 6.5, .1))
+    b = Obj()
+    LT = ramp('#0a0404', '#c08a60', 8, '#4a2416')
+    DS = ramp('#05050c', '#eef2ff', 10, '#4e5672')
+    boot = mpoly([(34, 36), (58, 36), (57, 52), (54, 70), (55, 82), (62, 90), (74, 95), (86, 100), (94, 99), (93, 106), (86, 111), (30, 112), (28, 100), (32, 86), (34, 70), (32, 52)])
+    b.tone(boot, LT, t_pillow(boot, 6) * .9, tex=.2)
+    # calf seam & stitching
+    for y in range(40, 86, 3):
+        b.px(36 + int(2 * np.sin(y * .08)), y, LT[5])
+    # greave strip down the shin
+    gr = mpoly([(48, 38), (57, 38), (55, 60), (53, 78), (48, 84), (46, 64)])
+    b.tone(gr, DS, t_cylv(51, 6) * .85 + .1, tex=.02)
+    b.fill(mline([(52, 40), (50, 80)]) & gr, DS[8])
+    b.fill(gr & ~ndimage.binary_erosion(gr), R['gold'][2])
+    # cuff (folded leather + steel ring)
+    cuff = mpoly([(30, 28), (62, 26), (60, 38), (32, 40)])
+    b.tone(cuff, LT, t_cylh(33, 7) * .7 + .25, tex=.2)
+    b.fill(mline([(31, 38), (60, 36)]), R['gold'][2]); b.fill(mline([(31, 29), (61, 27)]), R['gold'][3])
+    for x in range(34, 60, 4):
+        b.fill(mline([(x, 30), (x + 1, 36)]) & cuff, LT[2])
+    gem(b, 46, 32, 2.4, ramp('#060a30', '#c0e0ff', 5, '#3a70f0'))
+    # strap with buckle
+    for y in (56, 70):
+        st = mpoly([(33, y), (47, y + 1), (47, y + 4), (33, y + 3)], smooth=False) & boot
+        b.tone(st, 'leather', t_cylh(y + 2, 2))
+        bk = mrect(38, y, 42, y + 4); b.tone(bk, 'gold', t_pillow(bk, 1) + .1); b.fill(mrect(40, y + 1, 40, y + 3), LT[0])
+    # instep plates following the slope
+    for k in range(3):
+        x0 = 60 + k * 8
+        lm = boot & (XX > x0) & (XX < x0 + 9) & (YY < 104) & (YY > 84)
+        b.tone(lm, DS, t_sphere(x0 + 3, 90 + k * 2, 8, 10) * .6 + .4)
+        b.fill(lm & (np.abs(XX - x0 - 1) < .6), DS[1])
+        b.fill(mcircle(x0 + 4, 97 + k, .8) & lm, R['gold'][3])
+    toe = mpoly([(86, 98), (95, 97), (94, 106), (88, 110)])
+    b.tone(toe, 'gold', t_pillow(toe, 2) + .1)
+    ank = mcircle(40, 92, 5)
+    b.tone(ank, DS, t_sphere(38, 90, 6) * .8 + .1)
+    b.fill(np.abs(np.hypot(XX - 40, YY - 92) - 3.2) < .6, R['gold'][3])
+    # sole and heel
+    sole = mpoly([(28, 111), (88, 109), (86, 114), (28, 116)], smooth=False)
+    b.tone(sole, DS, t_cylh(113, 3) * .6)
+    heel = mpoly([(29, 114), (40, 114), (39, 122), (30, 122)], smooth=False)
+    b.tone(heel, DS, t_pillow(heel, 2) * .7)
+    b.rim('#cfe0ff', .6, 'tl'); b.rim('#5a8aff', .4, 'br')
+    b.outline('#03030a')
+    o.put(b)
+    # front wing (big, from the heel, sweeping up-left)
+    o.put(wing((34, 86), [-196, -180, -164, -148, -132, -116], [26, 34, 40, 44, 44, 40], 6.5, 0))
+    # lightning crackle under the sole
+    z = Obj()
+    for st_, sd in (((34, 120), 3), ((58, 117), 4), ((80, 117), 6)):
+        bolt(z, st_, 4, sd, '#ffffff', '#5a8aff', (-3, 4), (1, 4))
+    o.put(z)
+    glow_add(o, 58, 124, 20, '#8ab8ff', .25)
+    s2 = Obj()
+    for x, y, zz in ((88, 104, 2), (20, 24, 1), (72, 18, 2), (12, 84, 1)):
+        sparkle(s2, x, y, zz, '#ffffff', '#8ab8ff')
+    o.put(s2)
+    return finish(o, '#8ab8ff', 21, 18)
 
 
 if __name__ == '__main__':
