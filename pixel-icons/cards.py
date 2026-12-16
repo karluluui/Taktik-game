@@ -31,6 +31,8 @@ def sky(o, rp, glow=(48, 60), seed=0, wave=.14, gr=60):
     wv = np.sin(u * 1.8 + 0.8 * np.sin(y * 0.09))
     g = np.clip(1 - np.hypot(x - glow[0], y - glow[1]) / gr, 0, 1) ** 1.3
     t = 0.06 + 0.75 * g + wave * wv + 0.05 * n
+    if STYLE['retro']:
+        rp = rp[::2]; t = 0.06 + 0.75 * g + wave * wv
     o.a[...] = np.array([C(c) for c in rp])[np.clip((t * len(rp)).astype(int), 0, len(rp) - 1)]
 
 

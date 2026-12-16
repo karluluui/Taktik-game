@@ -14,7 +14,10 @@ def light(v):
 def glow_add(o, cx, cy, r, col, k=.45, within=None):
     d = np.hypot(XX + .5 - cx, YY + .5 - cy)
     g = np.clip(1 - d / r, 0, 1)
-    g = np.floor(g * 4) / 4 * k
+    if STYLE['retro']:
+        g = np.floor(g * 2) / 2 * k * .6
+    else:
+        g = np.floor(g * 4) / 4 * k
     if within is not None:
         g = g * within
     a = o.a[..., :3].astype(float); c = C(col)[:3].astype(float)

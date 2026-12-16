@@ -18,6 +18,7 @@ CAM = [1.0, 32.0, 32.0, 0.0]
 
 TGT = [32.0, 32.0]
 RIMMIX = ['#ff5a3c']
+STYLE = {'retro': False}     # classic 16-bit look: 4 hard tones per ramp, no noise, black outlines
 
 
 def set_zoom(z, seed=0, cx=32.0, cy=32.0, rot=0.0, tx=None, ty=None):
@@ -189,6 +190,16 @@ class Obj:
             lo = int(round(lo * 7 / 4)); hi = None if hi is None else int(round(hi * 7 / 4))
         hi = len(ramp) - 1 if hi is None else hi
         cols = np.array([C(c) for c in ramp])
+        if STYLE['retro']:
+            n = len(ramp)
+            picks = np.array([int(round(v)) for v in np.linspace(max(0, lo), hi - (1 if n > 6 else 0), 4)])
+            q = np.clip(np.floor(np.asarray(t, float) * 4 - .15).astype(int), 0, 3)
+            idx = picks[q]
+            if np.ndim(idx) == 0:
+                self.a[m] = cols[int(idx)]
+            else:
+                self.a[m] = cols[idx[m]]
+            return self
         tt = np.asarray(t, float) + NOISE[0] * tex
         idx = np.clip(np.floor(tt * len(ramp)).astype(int), lo, hi)
         if idx.ndim == 0:
@@ -228,6 +239,8 @@ class Obj:
         o = ndimage.binary_dilation(m, structure=st) & ~m
         if within is not None:
             o &= within
+        if col is None and STYLE['retro']:
+            col = '#120a16'
         if col is not None:
             self.a[o] = C(col); return self
         src = self.a.copy()
