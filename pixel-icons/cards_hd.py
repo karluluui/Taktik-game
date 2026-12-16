@@ -2224,37 +2224,61 @@ def card_scales():
     GD = 'gold'
     # sword (left, standing)
     b = Obj()
-    # robe / shoulders
-    robe = mpoly([(6, 144), (10, 112), (18, 98), (30, 92), (44, 92), (58, 96), (70, 108), (80, 144)])
-    b.tone(robe, MB, t_pillow(robe, 10) * .75 + .05, tex=.06)
-    for c in (((52, 98), (36, 112), (18, 128)), ((52, 98), (40, 120), (30, 144)), ((52, 100), (50, 122), (46, 144)), ((54, 100), (62, 120), (66, 144)), ((22, 98), (16, 116), (14, 136))):
-        pts = bezier(*c, 20)
-        b.fill(mline(pts) & robe, MB[1]); b.fill(mline([(x + 1, y) for x, y in pts]) & robe, MB[3]); b.fill(mline([(x + 2, y) for x, y in pts]) & robe, MB[7])
-    # gold clasp + sash
-    b.tone(mcircle(52, 98, 3), GD, t_sphere(51, 97, 3.4))
-    sash = mpoly([(50, 98), (56, 98), (34, 144), (26, 144)], smooth=False) & robe
-    b.tone(sash, 'blood', t_pillow(sash, 2) * .8)
-    # raised arm (right side)
+    # ---- hanging left arm (viewer's left) under a shawl
+    la = mpoly([(9, 104), (19, 100), (22, 118), (20, 144), (6, 144), (6, 122)])
+    b.tone(la, MB, t_pillow(la, 4) * .7 + .05, tex=.04)
+    # ---- torso in chiton
+    robe = mpoly([(14, 102), (22, 96), (31, 93), (42, 93), (52, 95), (60, 100), (62, 114), (60, 144), (16, 144), (18, 118)])
+    b.tone(robe, MB, t_pillow(robe, 10) * .8 + .08, tex=.05)
+    # bust shading
+    for bx in (29, 46):
+        bs = mell(bx - 9, 104, bx + 9, 122) & robe
+        b.tone(bs, MB, t_sphere(bx + 2, 109, 10, 10) * .85 + .12, tex=.04)
+    # neckline (V) showing skin
+    v = mpoly([(31, 94), (42, 94), (37, 106)], smooth=False)
+    b.tone(v, MB, t_pillow(v, 2) * .5 + .45)
+    b.fill(mline([(31, 94), (37, 106), (42, 94)]), MB[2])
+    # under-bust gold cord
+    cord = mline(bezier((18, 124), (38, 128), (60, 122), 20))
+    b.fill(ndimage.binary_dilation(cord) & robe, R['gold'][1]); b.fill(cord & robe, R['gold'][3])
+    # folds: from shoulders to bust, and vertical below the cord
+    for c in (((24, 97), (22, 106), (21, 116)), ((52, 98), (55, 108), (54, 118)), ((36, 108), (37, 114), (37, 122))):
+        pts = bezier(*c, 14); b.fill(mline(pts) & robe, MB[2]); b.fill(mline([(x + 1, y) for x, y in pts]) & robe, MB[7])
+    for x0 in (24, 31, 38, 45, 52):
+        pts = bezier((x0, 128), (x0 + 1, 136), (x0 - 1, 144), 10)
+        b.fill(mline(pts) & robe, MB[2]); b.fill(mline([(x + 1, y) for x, y in pts]) & robe, MB[7])
+    # red himation from the right shoulder across the body to the left hip
+    sash = mpoly([(48, 95), (58, 99), (40, 126), (26, 144), (14, 144), (16, 136)]) & (robe | la)
+    b.tone(sash, 'blood', t_pillow(sash, 3) * .8 + .05)
+    for c in (((52, 100), (40, 118), (24, 140)), ((56, 102), (44, 122), (30, 142))):
+        b.fill(mline(bezier(*c, 16)) & sash, R['blood'][1])
+    b.tone(mcircle(54, 98, 3), 'gold', t_sphere(53, 97, 3.4))
+    # ---- raised right arm (viewer's right): upper arm, elbow, forearm
     arm = Obj()
-    tendril(arm, cubic((56, 100), (66, 94), (74, 86), (76, 74), 20), 10, 8, MB, .05)
-    tendril(arm, cubic((76, 76), (76, 60), (72, 46), (68, 36), 16), 8, 6.5, MB, .05)
-    arm.fill(mline(bezier((70, 82), (74, 78), (78, 76), 8)), MB[3])
-    # drapery hanging from the arm
-    dr = mpoly([(60, 96), (72, 86), (78, 96), (76, 112), (70, 104), (66, 110)])
-    arm.tone(dr, MB, t_pillow(dr, 3) * .7 + .1, tex=.05)
-    arm.fill(mline([(70, 90), (72, 106)]) & dr, MB[2])
+    ua = mpoly([(56, 96), (62, 91), (68, 88), (74, 80), (78, 70), (77, 64), (71, 64), (67, 73), (62, 84), (58, 100)])
+    arm.tone(ua, MB, t_pillow(ua, 3.5) * .95, tex=.03)
+    fa = mpoly([(71, 66), (78, 66), (78, 58), (75, 48), (72, 40), (66, 40), (67, 50), (69, 58)])
+    arm.tone(fa, MB, t_pillow(fa, 3) * .95 + .03, tex=.03)
+    arm.fill(mline([(71, 65), (77, 64)]), MB[3])                      # elbow crease
+    arm.fill(mline(bezier((75, 62), (77, 56), (75, 50), 8)) & fa, MB[7])  # forearm muscle light
+    arm.fill(mline(bezier((70, 76), (72, 72), (74, 68), 6)) & ua, MB[3])  # biceps shadow
+    # short sleeve over the shoulder (chiton) with buttons
+    sl = mpoly([(50, 93), (58, 89), (66, 88), (71, 84), (70, 92), (64, 99), (56, 102)])
+    arm.tone(sl, MB, t_pillow(sl, 3) * .75 + .12, tex=.05)
+    for k, (x, y) in enumerate(((59, 90), (64, 89), (68, 87))):
+        arm.fill(mcircle(x, y, .9), R['gold'][3])
+    for c in (((60, 92), (60, 96), (58, 100)), ((66, 90), (66, 94), (63, 98))):
+        arm.fill(mline(bezier(*c, 6)) & sl, MB[2])
     b.put(arm)
     # neck
     neck = mpoly([(33, 78), (40, 78), (41, 94), (32, 94)], smooth=False)
-    b.tone(neck, MB, t_cylv(37, 6) * .8)
+    b.tone(neck, MB, t_cylv(38, 6) * .85)
     # hair mass behind head
     hair = mpoly([(36, 41), (48, 44), (53, 56), (52, 70), (48, 80), (44, 74), (28, 74), (23, 82), (19, 70), (18, 56), (23, 44)])
     b.tone(hair, MB, t_pillow(hair, 6) * .7, tex=.08)
     for k in range(7):
         x0 = 20 + k * 5
         b.fill(mline(bezier((x0, 46 + abs(x0 - 36) * .3), (x0 + 3 * np.sign(x0 - 36), 62), (x0 + 5 * np.sign(x0 - 36), 80), 14)) & hair, MB[2])
-    for c in (((22, 70), (18, 82), (22, 96)), ((50, 70), (54, 82), (50, 94))):
-        tendril(b, bezier(*c, 14), 3.4, 1.4, MB, .05)
     bun = mell(28, 34, 46, 46); b.tone(bun, MB, t_sphere(38, 38, 10, 7) * .85)
     for k in range(3):
         b.fill(mline(bezier((30 + k * 5, 36), (34 + k * 5, 41), (31 + k * 5, 45), 8)) & bun, MB[3])
@@ -2272,7 +2296,7 @@ def card_scales():
     b.tone(bf, 'blood', t_cylh(61, 4) * .85 + .1)
     b.fill(mline([(22, 60), (50, 60)]) & bf, R['blood'][1])
     knot = mcircle(53, 62, 2.6); b.tone(knot, 'blood', t_sphere(52, 61, 3))
-    for c1, c2, c3 in (((58, 66), (54, 76), (60, 84)), ((60, 62), (62, 70), (66, 78))):
+    for c1, c2, c3 in (((57, 66), (55, 72), (57, 77)), ((58, 63), (60, 68), (61, 73))):
         tendril(b, cubic((53, 63), c1, c2, c3, 16), 3.2, 1.6, R['blood'], .05)
     # laurel crown
     for side in (-1, 1):
@@ -2287,12 +2311,12 @@ def card_scales():
     # scales held up
     sc = Obj()
     G = ramp('#2e140c', '#fff4b0', 9, '#c88420')
-    hand = mpoly([(63, 28), (72, 26), (74, 30), (72, 37), (64, 37)])
-    sc.tone(hand, MB, t_sphere(70, 28, 7, 6) * .9 + .05)
-    for y in (30, 33):
-        sc.fill(mline([(64, y), (72, y - 1)]), MB[3])
-    sc.fill(mline([(72, 27), (74, 31)]), MB[8])
-    sc.tone(mrect(67, 12, 69, 28), G, t_cylv(68, 2))
+    sc.tone(mrect(67, 12, 69, 42), G, t_cylv(68, 2))
+    hand = mpoly([(63, 30), (66, 27), (72, 27), (74, 30), (73, 38), (71, 42), (65, 42), (63, 37)])
+    sc.tone(hand, MB, t_pillow(hand, 3) * .95)
+    for y in (31, 34, 37):
+        sc.fill(mline([(64, y), (72, y)]), MB[3]); sc.fill(mline([(64, y + 1), (72, y + 1)]) & hand, MB[7])
+    thumb = mpoly([(70, 27), (74, 26), (75, 30), (72, 31)]); sc.tone(thumb, MB, t_pillow(thumb, 1.5) + .1)
     sc.facets((68, 8), [(68, 3), (71, 9), (68, 14), (65, 9)], G)
     beam = mpoly([(53, 16), (83, 16), (83, 19), (53, 19)], smooth=False)
     sc.tone(beam, G, t_cylh(17.5, 2) + .1)
