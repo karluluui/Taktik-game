@@ -249,6 +249,158 @@ def card_turtle():
     return finish(o, '#a0e0b0', 2, 10)
 
 
+
+# =============================================================== 3 MUSHROOM
+def card_mushroom():
+    cam_id(); light([-0.5, -0.65, 0.57]); RIMMIX[0] = '#ffb070'
+    o = Obj()
+    sky(o, ramp('#06040c', '#b0a0e0', 11, '#2a1a4a'), (48, 40), 3, .1, 55)
+    for x, w, c in ((8, 7, '#0e0a16'), (22, 5, '#140e1e'), (78, 8, '#0e0a16'), (90, 6, '#140e1e'), (66, 4, '#1a1426')):
+        o.fill(mrect(x - w / 2, 0, x + w / 2, 120), c)
+        o.fill(mrect(x - w / 2, 0, x - w / 2 + 1, 120), mix(c, '#5a4a8a', .4))
+    ground_m = YY >= 116 - 4 * np.sin(XX * .08)
+    o.tone(ground_m, ramp('#06080a', '#3a5a2c', 7), .2 + .5 * np.clip(1 - np.abs(XX - 48) / 50, 0, 1), tex=.2)
+    tufts(o, 114, 140, '#2c6430', '#5c9c3c', 3, 45)
+    m = Obj()
+    # stem with bulb + roots
+    stem = mpoly([(41, 66), (57, 66), (58, 96), (61, 110), (63, 118), (35, 118), (37, 110), (40, 96)])
+    m.tone(stem, 'bone', t_cylv(47, 13) * .95 + .04 * (NOISE[0] > .3))
+    for x in (42, 46, 51, 55):
+        m.fill(mline([(x, 72), (x + 1, 114)]) & stem, R['bone'][2])
+    skirt = mpoly([(39, 74), (59, 74), (63, 80), (61, 85), (57, 83), (54, 87), (50, 84), (46, 87), (42, 84), (38, 86), (35, 81)])
+    m.tone(skirt, 'bone', t_cylv(49, 15) + .05)
+    for x in (40, 44, 48, 52, 56, 60):
+        m.fill(mline([(x - 1, 76), (x, 85)]) & skirt, R['bone'][2])
+    # gills (seen from below)
+    gills = mell(10, 50, 88, 74) & (YY >= 58)
+    ang = np.arctan2(YY - 72, XX - 49)
+    m.tone(gills, ramp('#3a2418', '#f0d8a8', 7), .35 + .45 * np.clip((YY - 58) / 14, 0, 1), tex=.05)
+    m.fill(gills & ((ang * 22) % 1 < .3), '#6a4a30')
+    glow_add(m, 49, 64, 26, '#ffb060', .4, within=gills)
+    # cap
+    cap = mpoly(bezier((6, 60), (6, 22), (46, 14), 16) + bezier((46, 14), (86, 14), (92, 58), 16)[1:] + [(84, 63), (70, 60), (56, 64), (42, 62), (28, 64), (14, 62)])
+    tcap = t_sphere(40, 40, 42, 30)
+    m.tone(cap, ramp('#2a0612', '#ff9a70', 9, '#b8202a'), tcap * .95)
+    m.fill(cap & ~np.roll(cap, -1, 0), '#3a0a14')
+    rng = np.random.RandomState(4)
+    warts = [(22, 34, 3.6), (36, 24, 3.4), (54, 22, 3.6), (70, 30, 3.4), (80, 44, 2.6), (14, 48, 2.4), (30, 46, 2.8), (46, 38, 2.6),
+             (62, 44, 2.8), (76, 54, 2), (40, 54, 2), (24, 56, 1.8), (58, 56, 1.8), (66, 18, 2), (28, 18, 2)]
+    for x, y, r in warts:
+        wm = mcircle(x, y, r) & cap
+        m.tone(wm, ramp('#8a7a6a', '#ffffff', 6), t_sphere(x - .6, y - .6, r + .6) + .05, tex=.05)
+        m.fill(mcircle(x + r * .5, y + r * .6, r * .5) & wm & ~mcircle(x, y, r * .7), '#a08a78')
+    m.rim('#ffb070', .45, 'br')
+    m.outline()
+    o.put(m)
+    # little mushrooms + glowing clover
+    for x, y, s_ in ((24, 124, 5), (30, 128, 3.5), (70, 122, 4.5), (76, 128, 3)):
+        sm_ = Obj()
+        sm_.tone(mrect(x - s_ * .3, y - s_ * .2, x + s_ * .3, y + s_), 'bone', t_cylv(x, s_ * .4))
+        c2 = mell(x - s_, y - s_, x + s_, y + s_ * .6) & (YY <= y)
+        sm_.tone(c2, ramp('#2a0612', '#ff9a70', 9, '#b8202a'), t_sphere(x - 1, y - 1, s_) * .95)
+        sm_.px(x - 1, y - s_ * .6, '#ffffff')
+        sm_.outline()
+        o.put(sm_)
+    cl = Obj()
+    cl.stroke(bezier((14, 136), (14, 130), (16, 126), 8), 1.4, 1, R['green'][2])
+    for dx, dy in ((-2.5, -2.5), (2.5, -2.5), (-2.5, 2.5), (2.5, 2.5)):
+        cm = mpoly(leaf_poly((16, 123), (16 + dx * 1.9, 123 + dy * 1.9), 2.2)[0]); cl.tone(cm, 'green', t_pillow(cm, 1.5) + .15)
+    cl.outline()
+    glow_add(o, 16, 123, 9, '#8ae070', .3)
+    o.put(cl)
+    # spores
+    for _ in range(26):
+        x, y = rng.randint(14, 84), rng.randint(64, 116)
+        if not m.mask()[y, x]:
+            o.px(x, y, '#ffd8a0' if rng.rand() < .5 else '#f0a050')
+    return finish(o, '#ffb070', 3, 8)
+
+
+
+F57 = dict(
+    W=["X...X", "X...X", "X...X", "X.X.X", "X.X.X", "XX.XX", "X...X"],
+    A=[".XXX.", "X...X", "X...X", "XXXXX", "X...X", "X...X", "X...X"],
+    N=["X...X", "XX..X", "X.X.X", "X..XX", "X...X", "X...X", "X...X"],
+    T=["XXXXX", "..X..", "..X..", "..X..", "..X..", "..X..", "..X.."],
+    E=["XXXXX", "X....", "X....", "XXXX.", "X....", "X....", "XXXXX"],
+    D=["XXXX.", "X...X", "X...X", "X...X", "X...X", "X...X", "XXXX."],
+    R=["XXXX.", "X...X", "X...X", "XXXX.", "X.X..", "X..X.", "X...X"],
+)
+
+
+# =============================================================== 5 WANTED
+def card_wanted():
+    cam_id(); light([-0.5, -0.6, 0.62]); RIMMIX[0] = '#ffc070'
+    o = Obj()
+    planks(o, ramp('#120a06', '#9a6a3c', 7), 5)
+    g = np.clip(1 - np.hypot(XX - 20, YY - 20) / 90, 0, 1)
+    a = o.a[..., :3].astype(float); a = a * (.35 + .8 * g)[..., None]; o.a[..., :3] = np.clip(a, 0, 255).astype(np.uint8)
+    # older torn poster behind
+    old = mpoly([(62, 96), (90, 92), (92, 132), (66, 136)])
+    o.tone(old, ramp('#3a2a1c', '#a08a64', 6), t_pillow(old, 2) * .7)
+    for y in (104, 110, 116):
+        o.fill(mline([(68, y), (86, y - 1)]), '#4a3a28')
+    glow_add(o, 14, 18, 40, '#ffb050', .35)
+    # poster (rotated a bit)
+    set_zoom(1.0, 5, 48, 70, -4, 50, 72)
+    p = Obj()
+    paper = mpoly([(16, 16), (30, 14), (34, 17), (44, 14), (80, 15), (82, 40), (79, 44), (82, 50), (81, 98), (83, 118), (70, 120), (66, 117), (60, 121), (20, 120), (17, 96), (19, 92), (15, 86), (17, 50), (14, 44)])
+    p.tone(paper, ramp('#3a2a1c', '#f6e8c4', 8), t_pillow(paper, 4) * .85 + .12 - .12 * (NOISE[0] > .5))
+    for x, y, r in ((24, 100, 4), (74, 30, 3), (70, 108, 5)):
+        p.fill(mcircle(x, y, r) & paper & (NOISE[0] > -.2), '#b89a6a')
+    p.fill(mpoly([(68, 118), (80, 104), (82, 118)], smooth=False) & paper, '#6a4a2e')
+    p.fill(mpoly([(68, 118), (80, 104), (74, 120)], smooth=False), '#e8d4a4')
+    x = text(p, 22, 23, 'WANTED', '#5a1410', F57)
+    p.fill(mrect(22, 32, 74, 32), '#7a5a3a')
+    # portrait: hooded bandit
+    p.fill(mrect(26, 36, 70, 76), '#7a5a3a'); p.fill(mrect(27, 37, 69, 75), '#cdb68a')
+    pt = Obj()
+    hood = mpoly([(48, 40), (58, 44), (64, 56), (66, 75), (30, 75), (32, 56), (38, 44)])
+    pt.tone(hood, ramp('#1a1210', '#6a5040', 6), t_pillow(hood, 4) * .8)
+    face = mpoly([(48, 48), (55, 51), (58, 60), (55, 68), (48, 71), (41, 68), (38, 60), (41, 51)])
+    pt.fill(face, '#140c0c')
+    pt.fill(mrect(42, 58, 45, 59) | mrect(51, 58, 54, 59), '#e03a2a'); pt.px(43, 58, '#ffb0a0'); pt.px(52, 58, '#ffb0a0')
+    mask_ = mpoly([(40, 63), (56, 63), (55, 70), (48, 72), (41, 70)])
+    pt.tone(mask_, ramp('#3a0a10', '#c04a3a', 5), t_pillow(mask_, 2))
+    pt.fill(mline([(40, 66), (56, 66)]) & mask_, '#2a0608')
+    pt.outline('#3a2a1c')
+    p.put(pt)
+    x = text(p, 30, 80, 'REWARD', '#5a1410', F57)
+    for y, x1 in ((92, 74), (96, 66), (100, 72)):
+        p.fill(mrect(22, y, x1, y), '#7a5a3a'); p.fill(mrect(22, y, x1, y) & (XI % 6 == 0), '#cdb68a')
+    for cx, cy in ((34, 108), (42, 108), (50, 108)):
+        p.fill(mcircle(cx, cy, 3.4), R['gold'][1]); p.fill(mcircle(cx - .4, cy - .4, 2.6), R['gold'][3]); p.px(cx - 1, cy - 1, R['gold'][4])
+    p.rim('#ffc070', .35, 'r')
+    p.outline()
+    o.put(p)
+    # dagger pinning the poster
+    d = Obj()
+    blade = mpoly([(47, 15), (51, 15), (50, 19), (49, 21), (48, 19)], smooth=False)
+    d.tone(blade, 'steel', t_cylv(49, 2.5) + .05)
+    d.tone(mrect(42, 12, 56, 14), 'gold', t_cylh(13, 1.6))
+    d.tone(mrect(47, 2, 51, 11), 'leather', t_cylv(49, 2.5))
+    for y in (3, 5, 7, 9):
+        d.px(47, y, R['leather'][1]); d.px(51, y + 1, R['leather'][1])
+    d.tone(mcircle(49, 1.5, 2), 'gold', t_sphere(48.5, 1, 2.2))
+    d.outline()
+    o.put(d)
+    cam_id()
+    for x, y in ((53, 20), (54, 21), (54, 23)):
+        o.px(x, y, '#6a0a10')
+    # coin stack on a ledge
+    c = Obj()
+    c.tone(mrect(PX0, 126, PX1, 130), 'wood', t_cylh(128, 2.5))
+    for k, y in enumerate((122, 119, 116, 113)):
+        cm = mell(70 - k % 2, y, 80 - k % 2, y + 4)
+        c.tone(cm, 'gold', .72 + .15 * (YY < y + 2))
+        c.fill(cm & (YY >= y + 3), R['gold'][1])
+    for x in (60, 84):
+        cm = mell(x - 4, 122, x + 4, 126); c.tone(cm, 'gold', .7)
+    c.outline()
+    o.put(c)
+    return finish(o, '#ffc070', 5, 6)
+
+
 if __name__ == '__main__':
     todo = sys.argv[1:] or [n[5:] for n in dir() if n.startswith('card_')]
     for n in todo:
