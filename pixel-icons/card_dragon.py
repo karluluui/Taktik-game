@@ -178,23 +178,11 @@ def dragon():
     horn(tuple(P([(27, 27), (20, 14), (14, 9), (8, 8)])), 7, .88)
     horn(tuple(P([(60, 27), (68, 14), (77, 9), (86, 8)])), 8, .95)
 
-    # ---- long lower jaw dropped open, facing the viewer
-    jaw = mpoly(P([(25, 66), (31, 64), (53, 64), (59, 66), (60, 78), (56, 88), (48, 94), (36, 94), (28, 88), (24, 78)]))
+    # ---- lower jaw, closed
+    jaw = mpoly(P([(29, 60), (55, 60), (57, 68), (53, 77), (46, 82), (38, 82), (31, 77), (27, 68)]))
     o.tone(jaw, 'red', t_pillow(jaw, 5) * .72 - .18 * ed2)
-    o.tone(jaw & (YY > 86 + D), 'paper', t_pillow(jaw, 5) * .75)
-    mouth = mpoly(P([(32, 65), (52, 65), (56, 73), (54, 83), (48, 89), (36, 89), (30, 83), (28, 73)]))
-    o.fill(mouth, '#24060c')
-    o.fill(mouth & (np.hypot(XX - 42, YY - (74 + D)) < 7), '#6a1810')
-    o.fill(mouth & (np.hypot(XX - 42, YY - (73 + D)) < 3.5), '#d0581e')
-    o.fill(mouth & (np.hypot(XX - 42, YY - (73 + D)) < 1.6), '#ffc860')
-    tongue = mpoly(P([(34, 84), (42, 80), (50, 84), (47, 88), (37, 88)]))
-    o.tone(tongue, 'red', t_pillow(tongue, 2) * .9)
-    o.fill(mline(P([(42, 82), (42, 87)])) & tongue, R['red'][1])
-    for (bx, by), l, ang in (((29, 78), 8, .1), ((31, 84), 5, .2), ((35, 88), 4, .1), ((40, 89), 4, 0), ((45, 89), 4, 0), ((50, 88), 4, -.1), ((53, 84), 5, -.2), ((55, 78), 8, -.1)):
-        by += D
-        tm = mpoly([(bx - 1.8, by + 1), (bx + 1.8, by + 1), (bx + ang * l * 3, by - l)], smooth=False)
-        o.tone(tm, 'bone', t_cylv(bx, 2) + .1, tex=.03)
-
+    o.tone(jaw & (YY > 77 + D), 'paper', t_pillow(jaw, 5) * .75)
+    o.fill(mline(P([(36, 79), (42, 80), (48, 79)])) & jaw, R['paper'][1])
     # ---- face: wide skull, long snout tapering down toward the viewer
     head = mpoly(P([(30, 22), (44, 19), (58, 22), (66, 30), (68, 40), (64, 48), (57, 55), (54, 62), (51, 66), (42, 68), (33, 66), (30, 62), (27, 55), (20, 48), (17, 40), (21, 30)]))
     o.tone(head, 'red', t_pillow(head, 8) * .76 - .2 * ed2 + .07 * hl2)
@@ -206,9 +194,18 @@ def dragon():
         o.fill(mline(P([(38, y), (40, y - 1)])) | mline(P([(45, y - 1), (47, y)])), R['red'][1])
     o.fill(mpoly(P([(35, 62), (38, 60), (40, 62), (37, 63)]), smooth=False), '#1a0408')
     o.fill(mpoly(P([(44, 62), (47, 60), (49, 62), (46, 63)]), smooth=False), '#1a0408')
-    for x, l in ((33, 8), (36, 4), (39, 5), (42, 4), (45, 5), (48, 4), (51, 8)):
-        top = 65 + D
-        tm = mpoly([(x - 1.6, top), (x + 1.6, top), (x + (x - 42) * .08, top + l)], smooth=False)
+    lip = P([(28, 62), (32, 66), (37, 68), (42, 69), (47, 68), (52, 66), (56, 62)])
+    o.fill(mline(lip), '#1a0408')
+    for i, (x, y) in enumerate(lip[1:-1]):
+        if i % 2 == 0:
+            o.px(x, y, '#f07838')
+    o.px(42, 69 + D, '#ffc860')
+    for x, y0, l, up in ((33, 66, 6, False), (51, 66, 6, False), (37, 68, 4, True), (47, 68, 4, True), (30, 64, 4, False), (54, 64, 4, False)):
+        y0 += D
+        if up:
+            tm = mpoly([(x - 1.5, y0 + 1), (x + 1.5, y0 + 1), (x, y0 - l)], smooth=False)
+        else:
+            tm = mpoly([(x - 1.6, y0 - 1), (x + 1.6, y0 - 1), (x + (x - 42) * .05, y0 + l)], smooth=False)
         o.tone(tm, 'bone', t_cylv(x, 2) + .12, tex=.03)
     spike(tuple(P([(42, 50), (41, 46), (42, 43), (43, 40)])), 3.4)
     for p in (P([(36, 22), (35, 17), (37, 13), (39, 10)]), P([(48, 21), (50, 16), (52, 13), (54, 10)])):
