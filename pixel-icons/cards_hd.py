@@ -2215,6 +2215,7 @@ def card_scales():
             o.fill(mrect(x, 0, x, 144), SR[0])
     rays(o, 84, -4, '#ffe8b0', 7, 3, 0, 150)
     glow_add(o, 60, 40, 60, '#ffc060', .3)
+    set_zoom(1.3, 8, 45, 53, 0, 48, 72)          # close-up camera
     glow_add(o, 36, 58, 30, '#ffd070', .4)
     halo = np.abs(np.hypot(XX - 36, YY - 58) - 24) < 1.2
     o.fill(halo, '#e0a040'); o.fill(np.abs(np.hypot(XX - 36, YY - 58) - 24) < .5, '#fff0b0')
@@ -2257,10 +2258,10 @@ def card_scales():
     arm = Obj()
     ua = mpoly([(56, 96), (62, 91), (68, 88), (74, 80), (78, 70), (77, 64), (71, 64), (67, 73), (62, 84), (58, 100)])
     arm.tone(ua, MB, t_pillow(ua, 3.5) * .95, tex=.03)
-    fa = mpoly([(71, 66), (78, 66), (78, 58), (75, 48), (72, 40), (66, 40), (67, 50), (69, 58)])
+    fa = mpoly([(71, 66), (78, 66), (77, 58), (72, 48), (65, 38), (58, 39), (62, 50), (68, 58)])
     arm.tone(fa, MB, t_pillow(fa, 3) * .95 + .03, tex=.03)
     arm.fill(mline([(71, 65), (77, 64)]), MB[3])                      # elbow crease
-    arm.fill(mline(bezier((75, 62), (77, 56), (75, 50), 8)) & fa, MB[7])  # forearm muscle light
+    arm.fill(mline(bezier((75, 62), (74, 54), (69, 46), 8)) & fa, MB[7])  # forearm muscle light
     arm.fill(mline(bezier((70, 76), (72, 72), (74, 68), 6)) & ua, MB[3])  # biceps shadow
     # short sleeve over the shoulder (chiton) with buttons
     sl = mpoly([(50, 93), (58, 89), (66, 88), (71, 84), (70, 92), (64, 99), (56, 102)])
@@ -2283,14 +2284,21 @@ def card_scales():
     for k in range(3):
         b.fill(mline(bezier((30 + k * 5, 36), (34 + k * 5, 41), (31 + k * 5, 45), 8)) & bun, MB[3])
     # face
-    face = mpoly([(36, 48), (46, 51), (49, 61), (47, 71), (42, 79), (37, 82), (32, 80), (26, 72), (23, 61), (26, 51)])
+    face = mpoly([(36, 48), (46, 51), (49, 60), (48, 70), (44, 78), (39, 82), (34, 82), (29, 79), (25, 71), (23, 60), (26, 51)])
     b.tone(face, MB, t_sphere(42, 58, 15, 22) * 1.0, tex=.04)
-    # nose, lips, chin
-    b.fill(mline([(37, 64), (38, 71)]), MB[8]); b.fill(mline([(35, 66), (35, 71)]) & face, MB[4])
-    b.pts([(36, 72), (38, 72)], MB[3])
-    b.fill(mline([(34, 76), (40, 76)]), MB[2])
-    b.fill(mline([(35, 77), (39, 77)]), MB[7])
-    b.fill(mline([(26, 70), (30, 78)]) & face, MB[4])
+    # nose, lips, chin, cheeks (light from the right)
+    nose = mpoly([(36, 63), (38.5, 63), (40, 71), (38, 73), (34.5, 72.5)])
+    b.tone(nose, MB, t_pillow(nose, 1.5) * .6 + .35 + .15 * (XX > 37))
+    b.fill(mline([(35, 64), (34.5, 71)]), MB[3])
+    b.pts([(35, 72), (39, 72)], MB[1])
+    up = mpoly([(32.5, 76), (35.5, 74.8), (37, 75.5), (38.5, 74.8), (41.5, 76), (37, 77)])
+    b.tone(up, MB, .35)
+    lo = mpoly([(33.5, 77), (40.5, 77), (38.5, 79), (35.5, 79)])
+    b.tone(lo, MB, .7)
+    b.fill(mline([(33, 76.6), (41, 76.6)]), MB[1])
+    b.fill(mline([(35, 80.5), (39, 80.5)]), MB[3])
+    b.fill(mline(bezier((26, 66), (27, 72), (31, 77), 8)) & face, MB[4])
+    b.fill(mline(bezier((45, 66), (45, 72), (43, 76), 8)) & face, MB[8])
     # blindfold (red cloth), knot and flowing ends on the right
     bf = mpoly([(21, 58), (50, 58), (52, 64), (21, 65)], smooth=False) & ndimage.binary_dilation(face | hair, iterations=1)
     b.tone(bf, 'blood', t_cylh(61, 4) * .85 + .1)
@@ -2308,36 +2316,37 @@ def card_scales():
     b.rim('#ffe0a0', .75, 'r')
     b.outline('#0a0606')
     o.put(b)
-    # scales held up
+    # scales held up beside the head
     sc = Obj()
     G = ramp('#2e140c', '#fff4b0', 9, '#c88420')
-    sc.tone(mrect(67, 12, 69, 42), G, t_cylv(68, 2))
-    hand = mpoly([(63, 30), (66, 27), (72, 27), (74, 30), (73, 38), (71, 42), (65, 42), (63, 37)])
+    RX = 60
+    sc.tone(mrect(RX - 1, 10, RX + 1, 40), G, t_cylv(RX, 1.6))
+    hand = mpoly([(RX - 5, 30), (RX - 2, 27), (RX + 4, 27), (RX + 6, 30), (RX + 5, 38), (RX + 3, 41), (RX - 3, 41), (RX - 5, 37)])
     sc.tone(hand, MB, t_pillow(hand, 3) * .95)
     for y in (31, 34, 37):
-        sc.fill(mline([(64, y), (72, y)]), MB[3]); sc.fill(mline([(64, y + 1), (72, y + 1)]) & hand, MB[7])
-    thumb = mpoly([(70, 27), (74, 26), (75, 30), (72, 31)]); sc.tone(thumb, MB, t_pillow(thumb, 1.5) + .1)
-    sc.facets((68, 8), [(68, 3), (71, 9), (68, 14), (65, 9)], G)
-    beam = mpoly([(53, 16), (83, 16), (83, 19), (53, 19)], smooth=False)
-    sc.tone(beam, G, t_cylh(17.5, 2) + .1)
-    for x in (53, 83):
-        sc.tone(mcircle(x, 17.5, 2.2), G, t_sphere(x - .5, 17, 2.4))
-    for x in (55, 81):
-        for dx in (-5, 0, 5):
-            sc.fill(mline([(x, 20), (x + dx, 46)]), G[3] if dx <= 0 else G[2])
-        pan = mpoly([(x - 6.5, 46), (x + 6.5, 46), (x + 4.5, 51), (x - 4.5, 51)])
-        sc.tone(pan, G, t_pillow(pan, 2.5))
-        sc.fill(mrect(x - 6, 46, x + 6, 46), G[7])
-    # pans: glowing feather vs heart
-    pts, _ = leaf_poly((53, 46), (59, 35), 2.4, 1)
-    m = mpoly(pts); sc.tone(m, 'white', t_pillow(m, 1.5) + .2); sc.fill(mline([(53, 46), (59, 35)]) & m, R['white'][1])
-    hm = mpoly([(81, 45), (77, 41), (77, 38), (79, 37), (81, 38), (83, 37), (85, 38), (85, 41)])
-    sc.tone(hm, 'red', t_sphere(80, 39, 4) + .1)
+        sc.fill(mline([(RX - 4, y), (RX + 4, y)]), MB[3]); sc.fill(mline([(RX - 4, y + 1), (RX + 4, y + 1)]) & hand, MB[7])
+    thumb = mpoly([(RX + 2, 27), (RX + 6, 26), (RX + 7, 30), (RX + 4, 31)]); sc.tone(thumb, MB, t_pillow(thumb, 1.5) + .1)
+    sc.facets((RX, 7), [(RX, 3), (RX + 2.5, 7.5), (RX, 12), (RX - 2.5, 7.5)], G)
+    beam = mpoly([(47, 13), (73, 13), (73, 15.5), (47, 15.5)], smooth=False)
+    sc.tone(beam, G, t_cylh(14, 1.6) + .1)
+    for x in (47, 73):
+        sc.tone(mcircle(x, 14.2, 1.7), G, t_sphere(x - .4, 13.8, 1.9))
+    for x in (49, 71):
+        for dx in (-3.5, 0, 3.5):
+            sc.fill(mline([(x, 16), (x + dx, 31)]), G[3] if dx <= 0 else G[2])
+        pan = mpoly([(x - 4.5, 31), (x + 4.5, 31), (x + 3, 34.5), (x - 3, 34.5)])
+        sc.tone(pan, G, t_pillow(pan, 2))
+        sc.fill(mpoly([(x - 4.5, 30.6), (x + 4.5, 30.6), (x + 4.5, 31.3), (x - 4.5, 31.3)], smooth=False), G[7])
+    pts, _ = leaf_poly((47.5, 31), (51.5, 23), 1.7, .8)
+    m = mpoly(pts); sc.tone(m, 'white', t_pillow(m, 1.5) + .2); sc.fill(mline([(47.5, 31), (51.5, 23)]) & m, R['white'][1])
+    hm = mpoly([(71, 30.5), (68.5, 27.5), (68.5, 25.8), (69.8, 25.2), (71, 26), (72.2, 25.2), (73.5, 25.8), (73.5, 27.5)])
+    sc.tone(hm, 'red', t_sphere(70.3, 26.6, 3) + .1)
     sc.rim('#fff0c0', .5, 'tr')
     sc.outline('#140806')
     o.put(sc)
-    glow_add(o, 68, 20, 22, '#fff0c0', .2)
-    s2 = Obj(); sparkle(s2, 68, 4, 2); sparkle(s2, 58, 34, 1, '#ffffff', '#ffffff'); o.put(s2)
+    glow_add(o, RX, 16, 16, '#fff0c0', .2)
+    s2 = Obj(); sparkle(s2, RX, 3, 2); sparkle(s2, 52, 22, 1, '#ffffff', '#ffffff'); o.put(s2)
+    cam_id()
     return finish(o, '#ffd890', 8, 16)
 
 
