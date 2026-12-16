@@ -627,7 +627,7 @@ def feathers_tex(m, sx=4, sy=3):
 
 
 # =============================================================== 9 OWL (close-up, staring)
-def card_owl():
+def card_owl_old():
     cam_id(); light([-0.45, -0.65, 0.6]); RIMMIX[0] = '#a0b8f0'
     o = Obj()
     sky(o, ramp('#04060e', '#a0b8f0', 11, '#18264a'), (48, 40), 9, .08, 60)
@@ -1333,7 +1333,7 @@ def sword(o, hilt, tip, wb=4.5, guard=9, grip=11, pommel=2.4, steel='steel', glo
 
 
 # =============================================================== 18 KNIGHT (bust, facing you)
-def card_knight():
+def card_knight_old():
     cam_id(); light([-0.45, -0.6, 0.65]); RIMMIX[0] = '#c0c8f0'
     o = Obj()
     sky(o, ramp('#06060c', '#c0c8f0', 11, '#2a2a4a'), (48, 40), 18, .1, 60)
@@ -1685,6 +1685,157 @@ def card_magicbook():
         pp.fill(mline([(x - 2, y + a_ * 2), (x + 2, y - a_ * 2)]) & m, '#4a5aa0')
     pp.outline(); o.put(pp)
     return finish(o, '#80b0ff', 22, 14)
+
+
+
+# =============================================================== 9 OWL – close-up
+def card_owl():
+    cam_id(); light([-0.45, -0.6, 0.65]); RIMMIX[0] = '#a0b8f0'
+    o = Obj()
+    sky(o, ramp('#04060e', '#a0b8f0', 11, '#18264a'), (48, 40), 9, .08, 60)
+    moon(o, 30, 30, 22, ('#2a3050', '#5a6890', '#9aa8d0', '#d8e0f8'))
+    stars(o, 30, 9, '#e8e8ff', 140)
+    trees(o, [(2, 120, 12), (94, 116, 12)], '#050810', 10)
+    OW = ramp('#120a08', '#f0d8a8', 9, '#7a5634')
+    fe = feathers_tex(None, 4, 3)
+    b = Obj()
+    # shoulders / chest at the bottom
+    body = mpoly([(-4, 144), (2, 112), (16, 96), (80, 96), (94, 112), (100, 144)])
+    b.tone(body, OW, t_pillow(body, 14) * .8 - .14 * fe, tex=.1)
+    for sg in (-1, 1):
+        wm = mpoly([(48 + sg * 52, 144), (48 + sg * 48, 108), (48 + sg * 34, 98), (48 + sg * 26, 120), (48 + sg * 28, 144)])
+        b.tone(wm, OW, t_pillow(wm, 4) * .65 - .1 * fe)
+        for y in range(108, 144, 6):
+            b.fill(mline([(48 + sg * 46, y), (48 + sg * 30, y + 4)]) & wm, OW[1])
+    chest = mpoly([(26, 104), (70, 104), (74, 144), (22, 144)])
+    b.tone(chest, OW, t_pillow(chest, 8) + .12)
+    for y in range(108, 144, 4):
+        for x in range(24 + (y % 8), 74, 7):
+            if chest[y, x]:
+                b.pts([(x, y), (x + 1, y + 1), (x + 2, y)], OW[3])
+    # head (large, wide)
+    head = mpoly([(48, 20), (66, 24), (82, 36), (90, 58), (86, 82), (72, 100), (48, 108), (24, 100), (10, 82), (6, 58), (14, 36), (30, 24)])
+    b.tone(head, OW, t_sphere(40, 46, 48, 50) * .9 - .14 * fe, tex=.08)
+    # ear tufts
+    for pts in ([(16, 40), (4, 6), (10, 4), (22, 22), (30, 28)], [(80, 40), (92, 6), (86, 4), (74, 22), (66, 28)]):
+        m = mpoly(pts); b.tone(m, OW, t_pillow(m, 4) * .85 - .12 * fe)
+        for k in range(3):
+            b.fill(mline([(pts[0][0] + (pts[1][0] - pts[0][0]) * (k + 1) / 5 + 2, pts[0][1] + (pts[1][1] - pts[0][1]) * (k + 1) / 5), (pts[0][0] + (pts[1][0] - pts[0][0]) * (k + 2) / 5, pts[0][1] + (pts[1][1] - pts[0][1]) * (k + 2) / 5 + 3)]) & m, OW[1])
+    # facial disc (heart shaped), radial feathering
+    disc = mpoly([(48, 42), (62, 32), (80, 38), (84, 58), (74, 80), (58, 92), (48, 96), (38, 92), (22, 80), (12, 58), (16, 38), (34, 32)])
+    b.tone(disc, OW, t_pillow(disc, 8) * .75 + .3)
+    ring = ndimage.binary_dilation(disc, iterations=3) & ~disc & head
+    b.tone(ring, OW, t_pillow(ring, 1.5) * .4 + .02)
+    for ex in (31, 65):
+        ang = np.arctan2(YY - 60, XX - ex); d = np.hypot(XX - ex, YY - 60)
+        b.fill(disc & ((ang * 11) % 1 < .14) & (d > 15) & (d < 30) & (np.sign(XX - 48) == np.sign(ex - 48)), OW[5])
+    # brows (stern V)
+    for sg in (-1, 1):
+        br = mpoly([(48, 52), (48 + sg * 6, 42), (48 + sg * 24, 38), (48 + sg * 36, 44), (48 + sg * 30, 46), (48 + sg * 10, 48)])
+        b.tone(br, OW, t_pillow(br, 3) * .7 + .1 - .1 * fe)
+        b.fill(br & ~ndimage.binary_erosion(br) & (YY > 44), OW[1])
+    # eyes huge and glowing
+    ER = ramp('#5a1806', '#fff6c0', 8, '#f09a18')
+    for ex in (31, 65):
+        sg = 1 if ex < 48 else -1
+        b.fill(mcircle(ex, 60, 14.5), OW[0])
+        e = mcircle(ex, 60, 12.5)
+        b.tone(e, ER, .25 + t_radial(ex + sg * 1.5, 62, 13) * .95, tex=0)
+        # iris rings
+        b.fill(np.abs(np.hypot(XX - ex - sg * 1.5, YY - 61) - 9) < .6, ER[3])
+        for a_ in np.linspace(0, 2 * np.pi, 16, endpoint=False):
+            b.fill(mline([(ex + sg * 1.5 + 6.5 * np.cos(a_), 61 + 6.5 * np.sin(a_)), (ex + sg * 1.5 + 10 * np.cos(a_), 61 + 10 * np.sin(a_))]) & e, ER[5])
+        b.fill(mcircle(ex + sg * 1.5, 61, 5.8), '#06030a')
+        b.fill(mcircle(ex - 3, 55, 2.4), '#ffffff'); b.fill(mcircle(ex + 3, 66, 1), '#ffe8b0')
+        # upper lid shadow
+        lid = mcircle(ex, 60, 12.5) & (YY < 53 + .45 * (XX - ex) * sg)
+        b.fill(lid, OW[1])
+        b.fill(mline([(ex - 13, 53 - 13 * .45 * sg), (ex + 13, 53 + 13 * .45 * sg)]) & mcircle(ex, 60, 13.5), OW[0])
+    # beak
+    beak = mpoly([(43, 64), (53, 64), (52, 76), (48, 86), (44, 76)])
+    b.tone(beak, ramp('#2a1a0a', '#f8d888', 7, '#a07a30'), t_pillow(beak, 3) + .08)
+    b.fill(mline([(48, 66), (48, 84)]), '#5a3a14')
+    b.pts([(46, 67), (46, 68)], '#fff0c0')
+    # bristle feathers around beak
+    for x0, x1 in ((42, 34), (54, 62)):
+        for k in range(3):
+            b.fill(mline([(x0, 66 + k * 3), (x1, 70 + k * 4)]), OW[6])
+    b.rim('#a0b8f0', .55, 'tl')
+    b.outline()
+    o.put(b)
+    for ex in (31, 65):
+        glow_add(o, ex, 60, 16, '#ffc060', .12)
+    return finish(o, '#a0b8f0', 9, 8)
+
+
+# =============================================================== 18 KNIGHT – close-up helm
+def card_knight():
+    cam_id(); light([-0.5, -0.55, 0.67]); RIMMIX[0] = '#c0c8f0'
+    o = Obj()
+    sky(o, ramp('#06060c', '#c0c8f0', 11, '#2a2a4a'), (48, 40), 18, .1, 60)
+    for x in (4, 78):
+        bnr = mpoly([(x, 0), (x + 14, 0), (x + 14, 70), (x + 7, 62), (x, 70)], smooth=False)
+        o.tone(bnr, 'blood', t_cylv(x + 7, 8) * .65)
+        o.fill(mpoly([(x + 7, 20), (x + 11, 32), (x + 7, 46), (x + 3, 32)], smooth=False), R['gold'][2])
+    glow_add(o, 48, 60, 46, '#8090d0', .3)
+    K = Obj()
+    DS = ramp('#05050a', '#eef0ff', 10, '#565c78')
+    # pauldrons & gorget at bottom
+    for sg in (-1, 1):
+        for k in range(3):
+            pm = mpoly([(48 + sg * 20, 112 + k * 8), (48 + sg * 40, 108 + k * 8), (48 + sg * 54, 120 + k * 8), (48 + sg * 52, 132 + k * 8), (48 + sg * 24, 128 + k * 8)])
+            K.tone(pm, DS, t_sphere(48 + sg * 34 - 6, 110 + k * 8, 24, 12) * .8 + .12 - .06 * k)
+            K.fill(pm & ~ndimage.binary_erosion(pm) & (YY > 118 + k * 8), R['gold'][2])
+            K.fill(mcircle(48 + sg * 30, 114 + k * 8, 1), R['gold'][4])
+    gor = mpoly([(26, 108), (70, 108), (76, 144), (20, 144)], smooth=False)
+    K.tone(gor, DS, t_cylv(44, 28) * .8)
+    for y in (116, 126, 136):
+        K.fill(mline([(22, y), (74, y)]) & gor, DS[1]); K.fill(mline([(22, y + 1), (74, y + 1)]) & gor, DS[6])
+    # plume behind helm
+    pl = Obj()
+    plume = mpoly(bezier((50, 20), (60, -6), (94, -2), 16) + bezier((94, -2), (70, 8), (60, 28), 14))
+    pl.tone(plume, 'blood', t_pillow(plume, 4) + .12, tex=.1)
+    for i in range(2, 30, 3):
+        x, y = bezier((52, 20), (62, -2), (92, 0), 30)[i]
+        pl.fill(mline([(x, y), (x + 4, y + 6)]) & plume, R['blood'][1])
+    pl.outline(); K.put(pl)
+    # great helm, huge
+    helm = mpoly([(16, 108), (13, 60), (15, 40), (22, 28), (34, 21), (48, 19), (62, 21), (74, 28), (81, 40), (83, 60), (80, 108), (48, 115)], smooth=False)
+    K.tone(helm, DS, np.clip(t_cylv(40, 40) * .7 + t_sphere(40, 40, 40, 70) * .3, 0, 1) * .92 - .02, tex=.03)
+    # centre ridge
+    K.fill(mline([(48, 17), (48, 114)]) & helm, DS[8]); K.fill(mline([(49, 17), (49, 114)]) & helm, DS[2])
+    # brow band (gold) with rivets
+    band = mpoly([(14, 54), (48, 58), (82, 54), (82, 60), (48, 64), (14, 60)], smooth=False) & helm
+    K.tone(band, 'gold', t_cylh(59, 4) + .08)
+    for x in range(20, 80, 8):
+        K.fill(mcircle(x, 57 + (2 if abs(x - 48) < 20 else 0), .9), R['gold'][4])
+    # visor slit with glowing eyes
+    slit = mpoly([(16, 66), (44, 71), (52, 71), (80, 66), (80, 73), (52, 77), (44, 77), (16, 73)], smooth=False) & helm
+    K.fill(slit, '#04040a')
+    for ex in (32, 64):
+        K.fill(mell(ex - 6, 71, ex + 6, 75), '#3a70d0'); K.fill(mell(ex - 3, 72, ex + 3, 74), '#a0d8ff'); K.fill(mrect(ex - 1, 73, ex + 1, 73), '#ffffff')
+    K.fill(mline([(16, 74), (44, 78), (52, 78), (80, 74)]) & helm, DS[7])
+    # breathing holes (cross pattern) on both sides
+    for sg in (-1, 1):
+        for r_, y in enumerate(range(86, 106, 5)):
+            for c_ in range(3):
+                x = 48 + sg * (8 + c_ * 5 + r_)
+                K.fill(mrect(x, y, x + 1, y + 1), '#06060c'); K.px(x + 1, y + 2, DS[6])
+    # dents & scratches
+    for pts in ([(24, 40), (30, 46)], [(66, 32), (62, 40), (64, 44)], [(70, 92), (76, 98)], [(22, 86), (26, 96)]):
+        K.fill(mline(pts) & helm, DS[2]); K.fill(mline([(x + 1, y) for x, y in pts]) & helm, DS[8])
+    # bottom gold trim
+    K.fill(helm & ~ndimage.binary_erosion(helm, iterations=2) & (YY > 96), R['gold'][2])
+    K.fill(helm & ~ndimage.binary_erosion(helm, iterations=1) & (YY > 96), R['gold'][1])
+    # lion crest on forehead
+    em = mpoly([(42, 34), (54, 34), (55, 44), (48, 50), (41, 44)])
+    K.tone(em, 'gold', t_pillow(em, 2) + .08)
+    K.fill(mpoly([(45, 37), (51, 37), (50, 43), (48, 45), (46, 43)]), R['blood'][2])
+    K.rim('#c0c8f0', .55, 'tl')
+    K.outline()
+    o.put(K)
+    glow_add(o, 32, 73, 10, '#5aa0ff', .2); glow_add(o, 64, 73, 10, '#5aa0ff', .2)
+    return finish(o, '#c0c8f0', 18, 8)
 
 
 if __name__ == '__main__':
