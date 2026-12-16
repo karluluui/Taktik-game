@@ -2407,8 +2407,11 @@ def card_scales():
         b.fill(mline(bezier(*c, 16)) & sash, R['blood'][1])
     b.tone(mcircle(54, 98, 3), 'gold', t_sphere(53, 97, 3.4))
     # neck
-    neck = mpoly([(33, 78), (40, 78), (41, 94), (32, 94)], smooth=False)
-    b.tone(neck, MB, t_cylv(38, 6) * .85)
+    neck = mpoly([(29, 74), (44, 74), (45, 86), (48, 95), (25, 95), (28, 86)])
+    b.tone(neck, MB, t_cylv(38, 11) * .85)
+    for c in (((31, 80), (32, 88), (35, 95)), ((43, 80), (42, 88), (39, 95))):
+        b.fill(mline(bezier(*c, 8)) & neck, MB[3])
+    b.fill(mline([(34, 93), (40, 93)]), MB[2])
     # hair mass behind head
     hair = mpoly([(36, 41), (48, 44), (53, 56), (52, 70), (48, 80), (44, 74), (28, 74), (23, 82), (19, 70), (18, 56), (23, 44)])
     b.tone(hair, MB, t_pillow(hair, 6) * .7, tex=.08)
@@ -2434,13 +2437,26 @@ def card_scales():
     b.fill(mline([(35, 80.5), (39, 80.5)]), MB[3])
     b.fill(mline(bezier((26, 66), (27, 72), (31, 77), 8)) & face, MB[4])
     b.fill(mline(bezier((45, 66), (45, 72), (43, 76), 8)) & face, MB[8])
-    # blindfold (red cloth), knot and flowing ends on the right
-    bf = mpoly([(21, 58), (50, 58), (52, 64), (21, 65)], smooth=False) & ndimage.binary_dilation(face | hair, iterations=1)
-    b.tone(bf, 'blood', t_cylh(61, 4) * .85 + .1)
-    b.fill(mline([(22, 60), (50, 60)]) & bf, R['blood'][1])
-    knot = mcircle(53, 62, 2.6); b.tone(knot, 'blood', t_sphere(52, 61, 3))
-    for c1, c2, c3 in (((57, 66), (55, 72), (57, 77)), ((58, 63), (60, 68), (61, 73))):
-        tendril(b, cubic((53, 63), c1, c2, c3, 16), 3.2, 1.6, R['blood'], .05)
+    # blindfold: cloth band wrapping round the head, knot at the right, two flowing ends
+    top = bezier((19, 59), (36, 55), (53, 59), 20); bot = bezier((53, 67), (36, 64), (19, 67), 20)
+    bf = mpoly(top + bot, smooth=False)
+    BR = ramp('#1a0204', '#ff8a70', 8, '#a01420')
+    b.tone(bf, BR, np.clip(t_cylv(39, 17) * .75 + t_cylh(61, 4.5) * .35, 0, 1) * .9 + .05, tex=.04)
+    for c in (((24, 60), (27, 63), (25, 66)), ((44, 58), (46, 62), (44, 66)), ((48, 59), (50, 62), (49, 66))):
+        b.fill(mline(bezier(*c, 6)) & bf, BR[1])
+        b.fill(mline([(x + 1, y) for x, y in bezier(*c, 6)]) & bf, BR[6])
+    b.fill(mline(top) & bf, BR[7])
+    b.fill(mline(bot) & bf, BR[1])
+    knot = mpoly([(50, 58), (55, 58), (57, 62), (55, 67), (50, 66)])
+    b.tone(knot, BR, t_sphere(53, 60, 4, 5) * .9 + .05)
+    b.fill(mline([(51, 62), (56, 62)]), BR[1])
+    for root, tip, w_ in (((55, 64), (62, 80), 3.4), ((54, 66), (56, 84), 3.0)):
+        pts, nrm = leaf_poly(root, tip, w_, 1.5)
+        em = mpoly(pts)
+        b.tone(em, BR, t_pillow(em, 1.6) * .8 + .1)
+        b.fill(mline([root, tip]) & em, BR[2])
+        # V-cut tip
+        b.clear(mpoly([(tip[0] - 1.2, tip[1] + .5), (tip[0] + 1.2, tip[1] + .5), (tip[0], tip[1] - 2)], smooth=False))
     # laurel crown
     for side in (-1, 1):
         for k in range(5):
