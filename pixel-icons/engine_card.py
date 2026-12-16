@@ -20,7 +20,7 @@ def set_zoom(z, seed=0, cx=32.0, cy=32.0, rot=0.0):
     CAM[:] = [z, cx, cy, math.radians(rot)]
     Z[0] = z
     c, s_ = math.cos(-CAM[3]), math.sin(-CAM[3])
-    dx, dy = (PX + .5 - 32) / z, (PY + .5 - 32) / z
+    dx, dy = (PX + .5 - cx) / z, (PY + .5 - cy) / z
     XX[...] = dx * c - dy * s_ + cx - .5
     YY[...] = dx * s_ + dy * c + cy - .5
     XI[...] = np.floor(XX + .5); YI[...] = np.floor(YY + .5)
@@ -33,7 +33,7 @@ def T2(x, y):
     z, cx, cy, r = CAM
     dx, dy = x + .5 - cx, y + .5 - cy
     c, s_ = math.cos(r), math.sin(r)
-    return (z * (dx * c - dy * s_) + 32 - .5, z * (dx * s_ + dy * c) + 32 - .5)
+    return (z * (dx * c - dy * s_) + cx - .5, z * (dx * s_ + dy * c) + cy - .5)
 
 
 def T(v):

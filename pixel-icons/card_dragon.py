@@ -143,6 +143,14 @@ def dragon():
     for y in range(66, 104, 4):
         pl = mline([(56, y), (82, y + 3)]) & belly
         o.fill(pl, R['paper'][0]); o.fill(np.roll(pl, 1, 0) & belly, R['paper'][3])
+    # molten veins on neck
+    for pts in ([(78, 46), (82, 54), (80, 62), (85, 70)], [(86, 60), (88, 72), (86, 84)], [(74, 80), (78, 90), (76, 98)]):
+        core = mline(pts)
+        halo = ndimage.binary_dilation(core) & ~core & o.mask()
+        o.fill(halo, R['flame'][1]); o.fill(core, R['flame'][3]); o.px(*pts[1], R['flame'][4])
+    o.rim('#ff8040', .5, 'tr'); o.outline()
+    neck_layer = o
+    o = Obj()
     # lower jaw (open, angled down)
     jaw = mpoly([(53, 61), (46, 67), (36, 73), (27, 77), (20, 79), (18, 83), (24, 86), (34, 84), (44, 79), (54, 73), (62, 67), (64, 62)])
     o.tone(jaw, 'red', t_pillow(jaw, 4) * .7 - .18 * ed2)
@@ -199,12 +207,25 @@ def dragon():
     for p, w in ((((70, 54), (74, 54), (77, 55), (80, 57)), 4.5), (((66, 62), (69, 65), (71, 68), (73, 71)), 4), (((22, 85), (20, 88), (19, 90), (17, 92)), 3), (((70, 42), (74, 40), (77, 40), (80, 41)), 3.5)):
         sp = Obj(); sp.stroke(cubic(*p, 16), w, .6, '#ffffff'); m = sp.mask()
         o.tone(m, 'horn', t_pillow(m, 1.5) * .75)
-    # molten veins on neck
-    for pts in ([(78, 46), (82, 54), (80, 62), (85, 70)], [(86, 60), (88, 72), (86, 84)], [(74, 80), (78, 90), (76, 98)]):
-        core = mline(pts)
-        halo = ndimage.binary_dilation(core) & ~core & o.mask()
-        o.fill(halo, R['flame'][1]); o.fill(core, R['flame'][3]); o.px(*pts[1], R['flame'][4])
     o.rim('#ff8040', .55, 'tr')
+    o.outline()
+    return neck_layer, o
+
+
+def pillar():
+    set_zoom(1.0, 3)
+    o = Obj()
+    m = mpoly([(74, 0), (97, 0), (97, 144), (76, 144), (72, 118), (75, 92), (71, 66), (74, 40), (71, 18)])
+    rk = ['#0c0a12', '#16131e', '#221d2c', '#30283a', '#41364a', '#56475a', '#6e5a6a']
+    o.tone(m, rk, t_pillow(m, 6) * .9)
+    for y in (30, 58, 84, 112, 132):
+        o.fill(mline([(70, y), (97, y + 2)]) & m, rk[0]); o.fill(mline([(70, y + 1), (97, y + 3)]) & m, rk[5])
+    for pts in ([(82, 22), (86, 30), (84, 38)], [(80, 70), (85, 76), (88, 88)], [(83, 104), (86, 112)], [(81, 50), (84, 54)]):
+        o.fill(mline(pts) & m, rk[0])
+        o.fill(mline([(x - 1, y) for x, y in pts]) & m, rk[4])
+    for x, y in ((80, 44), (81, 45), (79, 64), (80, 65), (81, 96)):
+        o.px(x, y, R['moss'][2]); o.px(x + 1, y, R['moss'][3])
+    o.rim('#ff7038', .55, 'l')
     o.outline()
     return o
 
@@ -266,7 +287,13 @@ def frame(o):
 
 def build():
     sc = background()
-    sc.put(dragon())
+    set_zoom(1.0, 3, 72, 46, 15)   # head cocked, peeking round the rock
+    neck, head = dragon()
+    sc.put(neck)
+    sc.put(pillar())
+    set_zoom(1.0, 3, 72, 46, 15)
+    sc.put(head)
+    set_zoom(1.0, 3)
     sc.put(hoard())
     sc.put(fx())
     # vignette inside picture
