@@ -1102,6 +1102,102 @@ def card_clones():
     return finish(o, '#c090ff', 57, 20)
 
 
+# =============================================================== SLOT MACHINE (epic)
+def crown_icon(o, cx, cy, sc=1.0):
+    pts = [(cx - 7 * sc, cy + 4 * sc), (cx - 8 * sc, cy - 4 * sc), (cx - 4 * sc, cy), (cx, cy - 7 * sc), (cx + 4 * sc, cy), (cx + 8 * sc, cy - 4 * sc), (cx + 7 * sc, cy + 4 * sc)]
+    m = mpoly(pts, smooth=False)
+    o.tone(m, 'gold', t_pillow(m, 1.5) * .9 + .1)
+    band = mrect(cx - 7 * sc, cy + 2 * sc, cx + 7 * sc, cy + 5 * sc)
+    o.tone(band, 'gold', t_cylh(cy + 3.5 * sc, 2 * sc) + .05)
+    for x in (cx - 4 * sc, cx, cx + 4 * sc):
+        o.fill(mcircle(x, cy + 3.5 * sc, .9), R['blood'][3])
+    for x, y in ((cx - 8 * sc, cy - 4 * sc), (cx, cy - 7 * sc), (cx + 8 * sc, cy - 4 * sc)):
+        o.fill(mcircle(x, y, 1.1), R['gold'][4])
+    o.fill(m & ~ndimage.binary_erosion(m), R['gold'][1])
+
+
+def card_slots():
+    cam_id(); light([-0.45, -0.55, 0.7]); RIMMIX[0] = '#ff5040'
+    o = storm_bg(cd.BGR, cd.SMOKE, '#ff6040', '#ffd0a0', '#c03020')
+    glow_add(o, 46, 70, 62, '#ff4020', .3)
+    m = Obj()
+    WD = ramp('#0a0406', '#d8a070', 9, '#5a2a1a')
+    # cabinet body
+    cab = mpoly([(14, 46), (78, 46), (80, 120), (12, 120)], smooth=False)
+    m.tone(cab, WD, t_cylv(42, 40) * .85, tex=.3)
+    for x in range(16, 80, 4):
+        m.fill(mline([(x, 48), (x + 1, 118)]) & cab & (NOISE[0] > .1), WD[2])
+    # gold side pillars
+    for x0 in (12, 74):
+        pl = mrect(x0, 46, x0 + 6, 122); m.tone(pl, 'gold', t_cylv(x0 + 3, 4) * .95, tex=.08)
+        for y in range(52, 120, 8):
+            m.fill(mline([(x0, y), (x0 + 6, y + 2)]) & pl, R['gold'][1])
+    # domed top with velvet + light bulbs and dragon crest
+    dome = mpoly([(10, 48), (14, 34), (26, 24), (46, 20), (66, 24), (78, 34), (82, 48)])
+    m.tone(dome, ramp('#1a0206', '#ff8a7a', 9, '#8a0e1a'), t_sphere(38, 26, 40, 26) * .95, tex=.1)
+    trim = mpoly([(8, 46), (84, 46), (84, 50), (8, 50)], smooth=False); m.tone(trim, 'gold', t_cylh(48, 2.5) + .05)
+    bulbs = []
+    for a_ in np.linspace(np.pi * 1.06, np.pi * 1.94, 11):
+        x, y = 46 + 34 * np.cos(a_), 47 + 25 * np.sin(a_)
+        bulbs.append((x, y))
+        m.tone(mcircle(x, y, 1.8), ramp('#6a3a04', '#ffffff', 5, '#ffc040'), t_sphere(x - .5, y - .5, 2) + .25)
+    crest = mpoly([(40, 22), (46, 10), (52, 22)], smooth=False)
+    m.tone(crest, 'gold', t_pillow(crest, 2) + .1)
+    gem(m, 46, 18, 2.6, 'red')
+    # reel window frame
+    win = mrect(18, 56, 74, 86)
+    m.tone(win, 'gold', t_pillow(win, 2.5) * .9 + .05)
+    for i, x0 in enumerate((21, 40, 59)):
+        reel = mrect(x0, 59, x0 + 15, 83)
+        cyl = np.clip((YY - 71) / 13, -1, 1)
+        m.tone(reel, ramp('#2a2018', '#fffaf0', 8, '#c8b8a0'), lit(0 * cyl, cyl, np.sqrt(1 - cyl * cyl)) * .95)
+        crown_icon(m, x0 + 7.5, 72, .85)
+        # partial symbols rolling at top/bottom
+        m.fill(mrect(x0 + 3, 59, x0 + 12, 60), R['gold'][2] if i != 1 else R['blood'][2])
+        m.fill(mrect(x0 + 3, 82, x0 + 12, 83), R['blood'][2] if i != 1 else R['gold'][2])
+        m.fill(reel & ((YY < 61) | (YY > 81)), WD[1]) if False else None
+    m.fill(mrect(18, 71, 74, 71) & ~ndimage.binary_dilation(m.mask() & (YY == 72)), '#ff3010')
+    # jackpot payline glow
+    m.fill(mrect(18, 71, 20, 72) | mrect(72, 71, 74, 72), '#ff3010')
+    # face plate with a skull coin slot
+    sk = mell(38, 90, 54, 102); m.tone(sk, 'bone', t_sphere(44, 93, 9) * .9)
+    for ex in (43, 49):
+        m.fill(mcircle(ex, 95, 1.4), '#120404'); m.px(ex, 95, '#ff4020')
+    m.fill(mrect(44, 99, 48, 100), R['bone'][1])
+    # payout tray
+    tray = mpoly([(22, 106), (70, 106), (74, 120), (18, 120)], smooth=False)
+    m.tone(tray, 'gold', t_cylh(110, 6) * .8, tex=.05)
+    m.fill(mpoly([(26, 108), (66, 108), (68, 114), (24, 114)], smooth=False), '#0a0204')
+    # lever on the right
+    m.rod((84, 84), (88, 32), 2.6, 'steel')
+    m.tone(mrect(80, 80, 86, 90), 'gold', t_cylv(83, 4) + .05)
+    m.tone(mcircle(88, 28, 4.5), ramp('#2a0206', '#ffd0c8', 7, '#c01020'), t_sphere(86, 26, 5) + .1)
+    m.px(86, 26, '#ffffff')
+    m.rim('#ffb080', .55, 'tl'); m.rim('#ff5030', .3, 'r'); m.outline('#0a0204')
+    o.put(m)
+    for x, y in bulbs[::2]:
+        glow_add(o, x, y, 5, '#ffd060', .35)
+    glow_add(o, 46, 72, 26, '#fff0b0', .15)
+    # gold spilling from the tray onto a pile
+    p = Obj()
+    base = mpoly([(0, 144), (0, 132), (24, 124), (48, 122), (72, 124), (96, 132), (96, 144)])
+    p.tone(base, 'gold', .3 + .3 * NOISE[0], tex=.3)
+    rng = np.random.RandomState(61)
+    for y, x in sorted([(rng.uniform(122, 144), rng.uniform(0, 96)) for _ in range(110)]):
+        if y < 124 + abs(x - 48) * .2:
+            continue
+        nug(p, x, y, 2.5 + (y - 120) / 24 * 3 + rng.rand(), int(x * 13 + y))
+    for x, y, r_ in ((36, 114, 3.5), (48, 116, 4), (58, 113, 3.5), (44, 120, 3)):
+        nug(p, x, y, r_, int(x + y * 3))
+    p.rim('#fff0c0', .45, 'tl'); p.outline('#1a0804')
+    o.put(p)
+    sp = Obj()
+    for x, y in ((14, 18), (78, 14), (8, 64)):
+        sp.fill(mline([(x - 2, y), (x + 2, y)]) | mline([(x, y - 2), (x, y + 2)]), '#fff4c0'); sp.px(x, y, '#ffffff')
+    o.put(sp)
+    return finish(o, '#ff8050', 61, 20)
+
+
 CARDS = {k[5:]: v for k, v in dict(globals()).items() if k.startswith('card_') and v.__module__ == __name__}
 
 if __name__ == '__main__':
